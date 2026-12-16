@@ -51,16 +51,16 @@ export function genererPdf(d: DossierPdf): jsPDF {
   doc.text('DOSSIER DE L’INSTALLATION ÉLECTRIQUE', M, 24);
   titre(d.titre, 36, 24);
   tableau(['Rubrique', 'Valeur'], [
-    ['Adresse de l’installation', d.adresse || 'à compléter'], ['Maitre d’ouvrage / client', d.client || 'à compléter'],
+    ['Adresse de l’installation', d.adresse || 'à compléter'], ['Maître d’ouvrage / client', d.client || 'à compléter'],
     ['Nature de l’installation', d.nature], ['Alimentation', d.alimentation || 'à compléter'],
-    ['Installateur', d.installateur || 'à compléter'], ['Date d’edition', d.date],
+    ['Installateur', d.installateur || 'à compléter'], ['Date d’édition', d.date],
     ['Coffrets', d.coffrets.length ? d.coffrets.map(c => c.nom).join(', ') : 'aucun'],
   ], 46, { tableWidth: 190, columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold' } } });
   doc.setDrawColor(245, 158, 11); doc.setLineWidth(0.7); doc.roundedRect(M, 120, 190, 34, 2, 2);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(23, 32, 51);
   doc.text('Document de travail - non validé pour contrôle.', M + 4, 128);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(51, 65, 85);
-  doc.text(doc.splitTextToSize(nettoyer('Ce dossier est généré à partir des données encodées dans ElecPlan. Les contrôles RGIE sont indicatifs (sources secondaires, à confirmer au Livre 1 RGIE) et ne remplacent ni la verification de l’installateur, ni la visite de l’organisme agree. Les symboles sont a valider.'), 182), M + 4, 135);
+  doc.text(doc.splitTextToSize(nettoyer('Ce dossier est généré à partir des données encodées dans ElecPlan. Les contrôles RGIE sont indicatifs (sources secondaires, à confirmer au Livre 1 RGIE) et ne remplacent ni la vérification de l’installateur, ni la visite de l’organisme agréé. Les symboles sont à valider.'), 182), M + 4, 135);
 
   for (const c of d.coffrets) {
     // 2. Protections et circuits
@@ -102,7 +102,7 @@ export function genererPdf(d: DossierPdf): jsPDF {
     });
     if (c.avertissements.length) {
       y = sousTitreY((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 9);
-      titre('Donnees à compléter', y, 10.5);
+      titre('Données à compléter', y, 10.5);
       texte(c.avertissements.map(w => `- ${w}`).join('\n'), y + 5);
     }
   }
