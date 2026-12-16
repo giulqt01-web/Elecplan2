@@ -494,8 +494,8 @@ export default function CoffretsPage() {
                 {coffret.emplacement || "Coffret électrique"}
               </p>
 
-              <p className="mb-2 text-xs text-slate-500 sm:hidden">↔ Faites défiler la rangée vers la droite · touchez un « + » pour ajouter un appareil</p>
-              <div className="overflow-x-auto rounded-xl border-2 border-slate-400 bg-slate-300 p-2 sm:border-4 sm:p-5">
+              <p className="ep-only-mobile mb-2 text-xs text-slate-500">↔ Faites défiler la rangée vers la droite · touchez un « + » pour ajouter un appareil</p>
+              <div className="ep-rack overflow-x-auto rounded-xl bg-slate-300">
 
                 <div
                   className="space-y-6"
@@ -510,11 +510,11 @@ export default function CoffretsPage() {
 
                     <div key={r}>
                       <p className="mb-2 text-xs font-bold text-slate-600">
-                        RANGÉE {r + 1}<span className="hidden sm:inline"> — glisser un appareil vers un emplacement libre</span>
+                        RANGÉE {r + 1}<span className="ep-only-ordi"> — glisser un appareil vers un emplacement libre</span>
                       </p>
 
                       <div
-                        className="grid gap-px rounded bg-slate-700 p-1 sm:p-2"
+                        className="ep-rail grid gap-px rounded bg-slate-700"
                         style={{
                           gridTemplateColumns: `repeat(${coffret.modules_par_rangee}, minmax(28px, 1fr))`,
                         }}
