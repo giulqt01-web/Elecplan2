@@ -494,13 +494,14 @@ export default function CoffretsPage() {
                 {coffret.emplacement || "Coffret électrique"}
               </p>
 
-              <div className="overflow-x-auto rounded-xl border-4 border-slate-400 bg-slate-300 p-5">
+              <p className="mb-2 text-xs text-slate-500 sm:hidden">↔ Faites défiler la rangée vers la droite · touchez un « + » pour ajouter un appareil</p>
+              <div className="overflow-x-auto rounded-xl border-2 border-slate-400 bg-slate-300 p-2 sm:border-4 sm:p-5">
 
                 <div
                   className="space-y-6"
                   style={{
                     minWidth:
-                      coffret.modules_par_rangee * 34 + 24,
+                      coffret.modules_par_rangee * 30 + 16,
                   }}
                 >
                   {Array.from({
@@ -509,13 +510,13 @@ export default function CoffretsPage() {
 
                     <div key={r}>
                       <p className="mb-2 text-xs font-bold text-slate-600">
-                        RANGÉE {r + 1} — glisser un appareil vers un emplacement libre
+                        RANGÉE {r + 1}<span className="hidden sm:inline"> — glisser un appareil vers un emplacement libre</span>
                       </p>
 
                       <div
-                        className="grid gap-px rounded bg-slate-700 p-2"
+                        className="grid gap-px rounded bg-slate-700 p-1 sm:p-2"
                         style={{
-                          gridTemplateColumns: `repeat(${coffret.modules_par_rangee}, minmax(32px, 1fr))`,
+                          gridTemplateColumns: `repeat(${coffret.modules_par_rangee}, minmax(28px, 1fr))`,
                         }}
                       >
                         {Array.from({
