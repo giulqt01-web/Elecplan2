@@ -15,6 +15,7 @@ type Bloc = { coffret: any; ddrs: any[]; circuits: any[]; points: any[] };
 const etat = { ok: "OK", alerte: "ALERTE", incomplet: "Incomplet", manuel: "À vérifier" } as const;
 
 export default function DossierRgie() {
+  const [aideIphone, setAideIphone] = useState(false);
   const [chantier, setChantier] = useState<Chantier | null>(null);
   const [blocs, setBlocs] = useState<Bloc[]>([]);
   const [inst, setInst] = useState<any>({});
@@ -68,8 +69,9 @@ export default function DossierRgie() {
     <div className="print:hidden flex flex-wrap items-center gap-3 bg-slate-900 p-4 text-white">
       <b>Dossier électrique</b>
       <label className="flex items-center gap-2 text-sm">Installation <select className="rounded p-1 text-slate-900" value={profil} onChange={e => setProfil(e.target.value as any)}><option value="neuf">Neuve</option><option value="existant">Existante</option><option value="inconnu">Inconnue</option></select></label>
-      <button disabled={loading || !!erreur} onClick={() => window.print()} className="rounded bg-yellow-400 px-4 py-2 font-bold text-slate-900 disabled:opacity-50">Imprimer / Enregistrer en PDF</button>
+      <button disabled={loading || !!erreur} onClick={() => { try { window.print(); } catch {} setAideIphone(true); }} className="rounded bg-yellow-400 px-4 py-2 font-bold text-slate-900 disabled:opacity-50">Imprimer / Enregistrer en PDF</button>
       <span className="text-xs text-slate-300">Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF », format A4 paysage.</span>
+      {aideIphone && <span className="w-full rounded bg-slate-700 p-3 text-sm text-white print:hidden">📱 Sur iPhone : si rien ne s’ouvre, ouvrez cette page dans <b>Safari</b> (bouton ⋯ puis « Ouvrir dans Safari »), touchez <b>Partager</b>, puis <b>Imprimer</b>. Dans l’aperçu, écartez deux doigts sur la page pour obtenir le PDF, puis <b>Partager</b> pour l’enregistrer.</span>}
       <Link className="ml-auto underline" href={chantierHref("/dossier", id)}>← Retour au chantier</Link>
     </div>
     <main className="mx-auto max-w-[1200px] p-6 print:max-w-none print:p-0">
