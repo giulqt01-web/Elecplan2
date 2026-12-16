@@ -595,6 +595,7 @@ export default function Home() {
                   "Plan de position",
                   "Contrôle RGIE",
                   "Export PDF",
+                  "Devis",
                 ].map((module) => (
                   <div
                     key={module}
@@ -603,7 +604,7 @@ export default function Home() {
                     <div className="mb-3 text-2xl">⚡</div>
                     <h4 className="font-semibold">{module}</h4>
                     <p className="mt-2 text-xs text-slate-500">
-                      {["Coffrets électriques", "Circuits électriques", "Points électriques", "Schéma unifilaire", "Plan de position", "Contrôle RGIE", "Export PDF"].includes(module) ? <button className="text-blue-700 underline" onClick={() => router.push(chantierHref(module === "Export PDF" || module === "Contrôle RGIE" ? "/dossier-rgie" : module === "Plan de position" ? "/plan" : module === "Schéma unifilaire" ? "/unifilaire" : module === "Points électriques" ? "/points" : "/coffrets", selected.id))}>Ouvrir le module</button> : "Module en développement"}
+                      {["Coffrets électriques", "Circuits électriques", "Points électriques", "Schéma unifilaire", "Plan de position", "Contrôle RGIE", "Export PDF", "Devis"].includes(module) ? <button className="text-blue-700 underline" onClick={() => router.push(chantierHref(module === "Devis" ? "/devis" : module === "Export PDF" || module === "Contrôle RGIE" ? "/dossier-rgie" : module === "Plan de position" ? "/plan" : module === "Schéma unifilaire" ? "/unifilaire" : module === "Points électriques" ? "/points" : "/coffrets", selected.id))}>Ouvrir le module</button> : "Module en développement"}
                     </p>
                   </div>
                 ))}
