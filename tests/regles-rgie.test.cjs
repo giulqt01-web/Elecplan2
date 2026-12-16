@@ -14,7 +14,7 @@ test('différentiel d\'origine',()=>{const o=x=>etat(ev({ddrs:[x],circuits:[],po
 test('au moins deux circuits d\'éclairage',()=>{const L=id=>({id:'l'+id,circuit_id:id,type_point:'Plafonnier',quantite:1});const E=(id)=>c({id,repere:id,type_circuit:'Éclairage',section:1.5,calibre:16});
  a.equal(etat(ev({ddrs:[g,d()],circuits:[E('X')],points:[L('X')]},'neuf'),'ECLAIRAGE_MIN_2')[0],'alerte');
  a.equal(etat(ev({ddrs:[g,d()],circuits:[E('X'),E('Y')],points:[L('X')]},'neuf'),'ECLAIRAGE_MIN_2')[0],'ok');
- a.equal(etat(ev({ddrs:[g,d()],circuits:[E('X')],points:[]},'neuf'),'ECLAIRAGE_MIN_2')[0],'ok');});
+ a.equal(etat(ev({ddrs:[g,d()],circuits:[E('X')],points:[]},'neuf'),'ECLAIRAGE_MIN_2')[0],'incomplet');});
 test('profil existant/inconnu : tout en contrôle manuel',()=>{for(const pr of['existant','inconnu']){const r=ev({ddrs:[g,d()],circuits:[c()],points:p(20)},pr);a.ok(r.length>0&&r.every(x=>x.etat==='manuel'));}});
 test('chaque résultat cite une source',()=>{const r=ev({ddrs:[g,d()],circuits:[c()],points:p(2)},'neuf');a.ok(r.every(x=>/^https:\/\//.test(x.source)&&x.reference&&x.fiabilite));a.equal(resume(r).alerte,0);});
 test('sans arrivée générale déclarée : origine incomplète',()=>{a.equal(etat(ev({ddrs:[{...g,arrivee_generale:false}],circuits:[],points:[]},'neuf'),'DDR_ORIGINE')[0],'incomplet');});

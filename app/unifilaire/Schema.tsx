@@ -53,7 +53,7 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
  const cw=560,ch=112,cx=W-10-cw,cy=H-10-ch;
  const cell=(x0:number,w:number,titre:string,lignes:(string|undefined)[])=><g>
   <rect x={x0} y={cy} width={w} height={ch} fill="none" stroke={INK} strokeWidth="1.2"/><text x={x0+6} y={cy+14} fontSize="9" fill="#475569">{titre}</text>
-  {lignes.filter(Boolean).slice(0,4).map((l,i)=><text key={i} x={x0+6} y={cy+32+i*16} fontSize="11" fill={INK}>{trunc(l,Math.floor(w/6.2))}</text>)}</g>;
+  {lignes.filter(Boolean).flatMap(l=>{const max=Math.floor(w/6.2),out:string[]=[];let cur='';for(const mot of String(l).split(' ')){if(cur&&(cur+' '+mot).length>max){out.push(cur);cur=mot}else cur=cur?cur+' '+mot:mot}if(cur)out.push(cur);return out}).slice(0,5).map((l,i)=><text key={i} x={x0+6} y={cy+32+i*15} fontSize="11" fill={INK}>{trunc(l,Math.floor(w/6.2))}</text>)}</g>;
  return <><div className="overflow-x-auto print:overflow-visible"><svg role="img" aria-label="Schéma unifilaire : circuits, protections et points" viewBox={`0 0 ${W} ${H}`} style={{minWidth:W,color:INK}} className="w-full bg-white ep-auto-schema" fontFamily="Arial, Helvetica, sans-serif">
   <rect x="8" y="8" width={W-16} height={H-16} fill="none" stroke={INK} strokeWidth="2"/>
   {layout.roots.map(n=>branch(n))}

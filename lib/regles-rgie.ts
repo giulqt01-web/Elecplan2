@@ -70,7 +70,7 @@ export function evaluerRegles(e: Entree, profil: ProfilRGIE): ResultatRegle[] {
   const aLumiere = e.points.some(p => ['lampe', 'applique'].includes(kind(p.type_point)));
   const nEcl = e.circuits.filter(c => typeCircuit(c) === 'eclairage').length;
   const nMixte = e.circuits.filter(c => typeCircuit(c) === 'mixte').length;
-  out.push(!aLumiere ? mk('ECLAIRAGE_MIN_2', 'Installation', 'ok', 'Aucun point lumineux déclaré.')
+  out.push(!aLumiere ? mk('ECLAIRAGE_MIN_2', 'Installation', 'incomplet', 'Aucun point lumineux déclaré : contrôle impossible tant que l\'éclairage n\'est pas encodé.')
     : nEcl >= 2 ? mk('ECLAIRAGE_MIN_2', 'Installation', 'ok', `${nEcl} circuits d'éclairage.`)
     : mk('ECLAIRAGE_MIN_2', 'Installation', nMixte ? 'manuel' : 'alerte', `${nEcl} circuit(s) d'éclairage dédié(s)${nMixte ? ` et ${nMixte} circuit(s) mixte(s) : interprétation à confirmer` : ' : il en faut au moins deux'}.`));
   return out;
