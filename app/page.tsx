@@ -375,9 +375,11 @@ export default function Home() {
             <>
               <div className="mb-10 grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {stats.map((stat) => (
-                  <div
+                  <button
+                    type="button"
                     key={stat.label}
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                    onClick={() => { if (stat.label === "Clients") router.push("/clients"); else { window.history.pushState(null, "", "/?vue=chantiers"); setActive("Mes chantiers"); setSelected(null); } }}
+                    className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"
                   >
                     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-2xl text-blue-900">
                       {stat.icon}
@@ -388,7 +390,7 @@ export default function Home() {
                     <p className="mt-1 text-sm text-slate-500">
                       {stat.label}
                     </p>
-                  </div>
+                  </button>
                 ))}
               </div>
 
