@@ -8,6 +8,7 @@ import { evaluerRegles, resume } from "@/lib/regles-rgie";
 import { inspectUnifilaire } from "@/lib/unifilaire-check";
 import { decouperPlanches } from "@/lib/planches";
 import { lignesCircuits, lignesDifferentiels, lignesPoints } from "@/lib/dossier";
+import type { DossierPdf } from "@/lib/dossier-pdf";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Chantier = { id: string; nom: string; client: string | null; adresse: string | null; alimentation: string | null; type_installation: string | null };
@@ -16,6 +17,8 @@ const etat = { ok: "OK", alerte: "ALERTE", incomplet: "Incomplet", manuel: "À v
 
 export default function DossierRgie() {
   const [aideIphone, setAideIphone] = useState(false);
+  const [export_, setExport] = useState(false);
+  const [erreurPdf, setErreurPdf] = useState("");
   const [chantier, setChantier] = useState<Chantier | null>(null);
   const [blocs, setBlocs] = useState<Bloc[]>([]);
   const [inst, setInst] = useState<any>({});
@@ -58,6 +61,36 @@ export default function DossierRgie() {
     return () => { actif = false; };
   }, []);
 
+  async function telecharger() {
+    if (!chantier) return;
+    setExport(true); setErreurPdf("");
+    try {
+      const { genererPdf, rasteriser, livrerPdf, nomFichierDossier } = await import("@/lib/dossier-pdf");
+      const coffrets: DossierPdf["coffrets"] = [];
+      for (const { coffret, ddrs, circuits, points } of blocs) {
+        const regles = evaluerRegles({ ddrs, circuits, points }, profil);
+        const svgs = Array.from(document.querySelectorAll(`[data-coffret="${coffret.id}"] svg.ep-auto-schema`)) as SVGSVGElement[];
+        const schemas = [];
+        for (const s of svgs) schemas.push(await rasteriser(s));
+        coffrets.push({
+          nom: nomCoffret(coffret.nom), emplacement: coffret.emplacement || "", alimentation: coffret.alimentation || chantier.alimentation || "",
+          differentiels: lignesDifferentiels(ddrs, circuits), circuits: lignesCircuits(ddrs, circuits, points), points: lignesPoints(circuits, points),
+          regles: regles.map(x => ({ etat: etat[x.etat], titre: x.titre, detail: x.detail, reference: x.reference })), resume: resume(regles),
+          avertissements: inspectUnifilaire(ddrs, circuits, points).warnings, schemas,
+        });
+      }
+      const doc = genererPdf({
+        titre: chantier.nom, adresse: chantier.adresse || "", client: chantier.client || "",
+        nature: (profil === "neuf" ? "Installation neuve" : profil === "existant" ? "Installation existante" : "à préciser") + (chantier.type_installation ? ` (${chantier.type_installation})` : ""),
+        alimentation: chantier.alimentation || blocs[0]?.coffret?.alimentation || "",
+        installateur: [installateur, adresseInst, inst.bce ? `BCE : ${inst.bce}` : "", inst.telephone ? `Tél. : ${inst.telephone}` : ""].filter(Boolean).join("\n"),
+        date: new Date().toLocaleDateString("fr-BE"), coffrets,
+      });
+      await livrerPdf(doc, nomFichierDossier(chantier.nom));
+    } catch (e) { setErreurPdf((e as Error).message || "Échec de la création du PDF."); }
+    finally { setExport(false); }
+  }
+
   const installateur = inst.nom_commercial || inst.nom || "";
   const adresseInst = [inst.adresse, [inst.code_postal, inst.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const nomCoffret = (n: string) => n.replace(/coffret principale\b/gi, m => m.slice(0, -1));
@@ -69,8 +102,10 @@ export default function DossierRgie() {
     <div className="print:hidden flex flex-wrap items-center gap-3 bg-slate-900 p-4 text-white">
       <b>Dossier électrique</b>
       <label className="flex items-center gap-2 text-sm">Installation <select className="rounded p-1 text-slate-900" value={profil} onChange={e => setProfil(e.target.value as any)}><option value="neuf">Neuve</option><option value="existant">Existante</option><option value="inconnu">Inconnue</option></select></label>
-      <button disabled={loading || !!erreur} onClick={() => { try { window.print(); } catch {} setAideIphone(true); }} className="rounded bg-yellow-400 px-4 py-2 font-bold text-slate-900 disabled:opacity-50">Imprimer / Enregistrer en PDF</button>
-      <span className="text-xs text-slate-300">Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF », format A4 paysage.</span>
+      <button disabled={loading || !!erreur || export_} onClick={() => void telecharger()} className="rounded bg-emerald-400 px-4 py-2 font-bold text-slate-900 disabled:opacity-50">{export_ ? "Création du PDF…" : "⬇ Télécharger le PDF"}</button>
+      <button disabled={loading || !!erreur} onClick={() => { try { window.print(); } catch {} setAideIphone(true); }} className="rounded bg-yellow-400 px-4 py-2 font-bold text-slate-900 disabled:opacity-50">Imprimer</button>
+      <span className="text-xs text-slate-300">« Télécharger le PDF » crée le fichier directement (marche aussi sur téléphone). « Imprimer » : A4 paysage.</span>
+      {erreurPdf && <span role="alert" className="w-full rounded bg-red-700 p-3 text-sm text-white">PDF impossible : {erreurPdf}</span>}
       {aideIphone && <span className="w-full rounded bg-slate-700 p-3 text-sm text-white print:hidden">📱 Sur iPhone : si rien ne s’ouvre, ouvrez cette page dans <b>Safari</b> (bouton ⋯ puis « Ouvrir dans Safari »), touchez <b>Partager</b>, puis <b>Imprimer</b>. Dans l’aperçu, écartez deux doigts sur la page pour obtenir le PDF, puis <b>Partager</b> pour l’enregistrer.</span>}
       <Link className="ml-auto underline" href={chantierHref("/dossier", id)}>← Retour au chantier</Link>
     </div>
@@ -112,7 +147,7 @@ export default function DossierRgie() {
                 {lc.length ? lc.map(c => <tr key={c.id}><td className={td + " font-bold"}>{c.repere}</td><td className={td}>{c.nom}</td><td className={td}>{c.type}</td><td className={td}>{c.protection}</td><td className={td}>{c.cable}</td><td className={td}>{c.differentiel}</td><td className={td}>{c.contenu}</td><td className={td}>{c.socles || ""}</td></tr>) : <tr><td className={td} colSpan={8}>Aucun circuit encodé.</td></tr>}
               </tbody></table>
             </section>
-            <section className="dos-page mt-6 rounded-xl bg-white p-4 print:mt-0 print:p-0">
+            <section data-coffret={coffret.id} className="dos-page mt-6 rounded-xl bg-white p-4 print:mt-0 print:p-0">
               {planches.map((pl, i) => <div key={i} className={i < planches.length - 1 ? "dos-page" : ""}><Schema ddrs={pl.ddrs} circuits={pl.circuits} points={points.filter((p: any) => pl.circuits.some((c: any) => c.id === p.circuit_id))} detail cartouche={{ adresse: [chantier.nom, chantier.adresse].filter(Boolean).join(" — "), installateur, alimentation: coffret.alimentation || chantier.alimentation || undefined, planche: `p. ${i + 1}/${planches.length}` }} /></div>)}
             </section>
             <section className="dos-page mt-6 rounded-xl bg-white p-8 print:mt-0 print:p-0">
