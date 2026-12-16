@@ -1,0 +1,14 @@
+const {test}=require('node:test');const a=require('node:assert/strict');
+const {poserModules:p}=require('../lib/pose-modules.ts');const {planEnregistrement:pl}=require('../lib/enregistrement.ts');const {genererInstallation:g}=require('../lib/generateur.ts');
+const q={pieces:[{nom:'Salon',type:'sejour',prises:6,lumieres:2},{nom:'Cuisine',type:'cuisine',prises:5,lumieres:1}]};
+test('pas de chevauchement de rangée',()=>{const r=p([{id:'a',largeur:2},{id:'b',largeur:2},{id:'c',largeur:2}],2,5);a.deepEqual(r.positions,{a:1,b:3,c:6});});
+test('coffret trop petit refusé',()=>a.match(p([{id:'a',largeur:2},{id:'b',largeur:2}],1,3).erreur,/trop petit/));
+test('dimensions invalides',()=>a.ok(p([],0,12).erreur));
+let n=0;const nid=()=>`id${++n}`;
+test('enregistrement : ids cohérents et positions uniques',()=>{n=0;const r=pl(g(q),'cof',{nombre_rangees:2,modules_par_rangee:12},nid);a.ok(!r.erreur);
+ const ids=new Set([...r.differentiels,...r.circuits].map(x=>x.id));a.equal(ids.size,r.differentiels.length+r.circuits.length);
+ a.ok(r.circuits.every(c=>ids.has(c.differentiel_id)));
+ const pos=[...r.differentiels,...r.circuits].map(x=>x.position);a.equal(new Set(pos).size,pos.length);
+ const pid=new Set(r.points.map(x=>x.id));a.ok(r.points.every(x=>!x.alimente_par||pid.has(x.alimente_par)));});
+test('coffret trop petit pour l\'installation',()=>a.ok(pl(g(q),'cof',{nombre_rangees:1,modules_par_rangee:6},nid).erreur));
+test('enregistrement : arrivee_generale transmise',()=>{n=0;const r=pl(g(q),'cof',{nombre_rangees:2,modules_par_rangee:12},nid);a.equal(r.differentiels.filter(d=>d.arrivee_generale).length,1);});

@@ -1,0 +1,11 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {supabase} from '@/lib/supabase';
+import Link from 'next/link';
+import {chantierHref} from '@/lib/chantier-context';
+type Row={id:string;nom:string;repere:string;coffret:string;types:Record<string,number>};
+export default function InventaireCircuits({chantier}:{chantier:string}) {
+ const [rows,R]=useState<Row[]>([]),[error,E]=useState(''),[loading,L]=useState(true);
+ useEffect(()=>{let active=true;R([]);E('');L(true);if(!chantier)return;void(async()=>{try{const b=await supabase.from('coffrets').select('id,nom').eq('chantier_id',chantier).limit(1000);if(b.error||b.data.length>=1000)throw new Error(b.error?.message||'Limite de lecture');const result:Row[]=[];for(const box of b.data){const c=await supabase.from('circuits').select('id,nom,repere').eq('coffret_id',box.id).limit(1000);if(c.error||c.data.length>=1000)throw new Error(c.error?.message||'Limite de lecture');for(const circuit of c.data){const p=await supabase.from('points_electriques').select('type_point,quantite').eq('circuit_id',circuit.id).limit(1000);if(p.error||p.data.length>=1000)throw new Error(p.error?.message||'Limite de lecture');const types:Record<string,number>={};for(const item of p.data)types[item.type_point]=(types[item.type_point]||0)+Number(item.quantite??1);result.push({...circuit,coffret:box.nom,types});}}if(active)R(result);}catch(e){if(active)E(e instanceof Error?e.message:'Inventaire indisponible');}finally{if(active)L(false);}})();return()=>{active=false};},[chantier]);
+ return <section style={{background:'white',padding:12,borderRadius:8,marginTop:12}}><strong>Circuits du chantier</strong><p style={{fontSize:12}}>Tous les étages · quantités enregistrées, placées ou non.</p>{loading?<p>Chargement…</p>:error?<p role="alert">{error}</p>:rows.length?rows.map(r=><div key={r.id} style={{borderTop:'1px solid #e2e8f0',padding:'8px 0'}}><strong>{r.repere} · {r.nom}</strong><div style={{fontSize:12}}>{r.coffret}</div>{Object.entries(r.types).map(([t,n])=><div key={t}>{n} × {t}</div>)}{!Object.keys(r.types).length&&<small>Aucun point</small>}</div>):<p>Aucun circuit enregistré.</p>}<Link href={chantierHref('/plan',chantier)}>Ouvrir le plan de position →</Link></section>;
+}

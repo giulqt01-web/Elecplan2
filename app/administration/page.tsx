@@ -1,0 +1,4 @@
+'use client';
+import {useState} from 'react';
+const modules=['Assistant IA','Planning','Matériel','Espace client','Peppol'];
+export default function Administration(){const [choix,S]=useState<string[]>(modules);return <main className="p-6 space-y-4"><h1 className="text-2xl font-bold">Administration — laboratoire</h1><p>Simulation des préférences : aucun droit d’accès ni abonnement réel n’est modifié.</p><section className="bg-white border rounded p-4 space-y-2"><h2 className="font-bold">Modules souhaités</h2>{modules.map(m=><label className="block" key={m}><input type="checkbox" checked={choix.includes(m)} onChange={e=>S(e.target.checked?[...choix,m]:choix.filter(x=>x!==m))}/> {m}</label>)}<p>{choix.length} modules sélectionnés</p></section><section className="bg-white border rounded p-4"><h2 className="font-bold">Abonnement</h2><p>Offres, facturation récurrente et contrôle des accès non connectés.</p></section></main>}

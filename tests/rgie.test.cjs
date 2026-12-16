@@ -1,0 +1,2 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {verifierCalibre}=require('../lib/rgie.ts');
+for(const [section,calibre,profil,etat] of [[1.5,20,'neuf','alerte'],[2.5,20,'neuf','ok'],[6,40,'neuf','ok'],[null,20,'neuf','incomplet'],[2.5,NaN,'neuf','incomplet'],[3,20,'neuf','manuel'],[1.5,20,'existant','manuel'],[1.5,20,'inconnu','manuel']]) test(`${section}/${calibre}/${profil}`,()=>assert.equal(verifierCalibre({section,calibre},profil).etat,etat));

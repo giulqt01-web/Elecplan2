@@ -1,0 +1,11 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {schemaLayout:f,nextReference:r}=require('../lib/schema-layout.ts');
+const d=(id,parent_id=null,position=1,arrivee_generale=parent_id===null)=>({id,parent_id,position,arrivee_generale});const c=(id,differentiel_id,position=1)=>({id,differentiel_id,position});
+test('parent and children use separate columns, declared links not rail adjacency',()=>{const v=f([d('a'),d('b','a')],[c('C','a',8),c('D','b',2)]);a.equal(v.columns,4);a.equal(v.roots[0].leaves[0].c.id,'C');a.equal(v.roots[0].nodes[0].leaves[0].c.id,'D');a.equal(new Set([v.roots[0].col,v.roots[0].leaves[0].col,v.roots[0].nodes[0].col,v.roots[0].nodes[0].leaves[0].col]).size,4);});
+test('missing parent and descendants excluded',()=>{const v=f([d('b','x'),d('c','b')],[c('C','c')]);a.equal(v.roots.length,0);a.equal(v.unresolved.length,2);a.equal(v.orphans.length,1);});
+test('cycle excluded',()=>{const v=f([d('a','b'),d('b','a')],[c('C','a')]);a.equal(v.unresolved.length,2);a.equal(v.orphans.length,1);});
+test('independent roots stay independent',()=>{const v=f([d('a'),d('b')],[c('C',null)]);a.equal(v.roots.length,2);a.equal(v.orphans.length,1);});
+test('order deterministic and preserves associations',()=>{const v=f([d('a')],[c('C','a',9),c('D','a',2)]);a.deepEqual(v.roots[0].leaves.map(x=>x.c.id),['D','C']);});
+test('next unused reference including after Z',()=>{a.equal(r([' a ','C']),'B');a.equal(r(Array.from({length:26},(_,i)=>String.fromCharCode(65+i))),'AA');});
+test('sans arrivée générale déclarée, un différentiel sans amont est non résolu (≠ arrivée générale)',()=>{const v=f([d('a',null,1,false),d('b','a')],[c('C','b')]);a.equal(v.roots.length,0);a.equal(v.unresolved.length,2);a.equal(v.orphans.length,1);});
+test('arrivée générale + 30 mA assignés à la main',()=>{const v=f([d('G'),d('d1','G',2),d('d2','G',3)],[c('A','d1'),c('B','d2'),c('C',null)]);a.equal(v.roots.length,1);a.equal(v.roots[0].nodes.length,2);a.equal(v.orphans.length,1);});
+test('différentiel marqué arrivée générale ET avec amont : traité comme arrivée, pas comme enfant',()=>{const v=f([d('G'),{id:'x',parent_id:'G',arrivee_generale:true,position:2}],[]);a.equal(v.roots.length,2);a.equal(v.roots[0].nodes.length,0);});

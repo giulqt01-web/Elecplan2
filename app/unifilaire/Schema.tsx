@@ -1,0 +1,65 @@
+import {GlypheRgie} from '../shared/SymboleRgie';
+import {schemaLayout, type Node, type Protection, type Depart} from '@/lib/schema-layout';
+import {cablageCircuit} from '@/lib/installation-model';
+type D=Protection & {nom:string;calibre:number;sensibilite:number;poles:number;type:string};
+type C=Depart & {repere:string;nom:string;calibre:number;poles:number;courbe:string;type_cable:string;section:number;nombre_conducteurs:number};
+type P={id:string;circuit_id:string;numero:number;type_point:string;quantite:number;alimente_par?:string|null};
+export type Cartouche={adresse?:string;installateur?:string;alimentation?:string};
+const trunc=(s:string|null|undefined,n:number)=>{const t=(s??'').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+const virg=(n:number)=>String(n).replace('.',',');
+const INK='#111827';
+// Présentation « planche » : jeu de barres épais, circuits verticaux, textes tournés, cadre et cartouche.
+export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=true}:{ddrs:D[];circuits:C[];points:P[];drop?:(id:string,type:string)=>void;cartouche?:Cartouche;detail?:boolean}){
+ const layout=schemaLayout(ddrs,circuits);const stride=detail?150:120;const STEP=50;const x=(col:number)=>120+col*stride;
+ const items=(id:string)=>points.filter(p=>p.circuit_id===id).sort((a,b)=>a.numero-b.numero);
+ const wires=new Map(circuits.map(c=>[c.id,cablageCircuit(c.id,points)]));
+ const chained=(cid:string,ps:P[],i:number)=>!!wires.get(cid)?.declare&&(ps[i].alimente_par??null)===(i===0?null:ps[i-1].id);
+ const nonLineaire=circuits.flatMap(c=>{const ps=items(c.id);return wires.get(c.id)?.declare?ps.filter((p,i)=>!chained(c.id,ps,i)).map(p=>`${c.repere}${p.numero}`):[]});
+ const anomalies=circuits.flatMap(c=>(wires.get(c.id)?.anomalies||[]).map(a=>`${c.repere} : ${a}`));
+ const nmax=Math.max(1,...circuits.map(c=>items(c.id).length));
+ const plusLong=Math.max(0,...circuits.map(c=>trunc(c.nom,28).length));
+ const top=230+nmax*STEP+Math.max(0,Math.ceil(plusLong*7.4-168));                       // repère vertical des disjoncteurs de circuit
+ const bus=(d:number)=>top+110+(maxDepth-d)*100;
+ function depth(n:Node<D,C>):number{return Math.max(n.depth,...n.nodes.map(depth));}
+ const maxDepth=Math.max(0,...layout.roots.map(depth));
+ const W=Math.max(700,x(Math.max(0,layout.columns-1))+130);const contentBottom=bus(0)+125;const H=contentBottom+125;
+ function leaf(c:C,col:number,y:number){
+  const xx=x(col),ps=items(c.id),first=top-52,yLast=first-Math.max(0,ps.length-1)*STEP;
+  return <g key={c.id} onDragOver={e=>{if(e.dataTransfer.types.includes('application/elecplan-equipement'))e.preventDefault();}} onDrop={e=>{e.preventDefault();drop?.(c.id,e.dataTransfer.getData('application/elecplan-equipement'));}}>
+   <rect x={xx-26} y={20} width={stride-14} height={y-20} fill="transparent" className="hover:fill-blue-50/40 print:fill-transparent"/>
+   <g stroke={INK} fill="none" strokeWidth="1.6"><path d={`M${xx} ${y}V${top+65} M${xx} ${top+30}V${top-6}`}/><rect x={xx-9} y={top+30} width="18" height="35" fill="white" stroke="none"/><path d={`M${xx-8} ${top+62}l14 -27`}/><circle cx={xx} cy={y} r="3" fill={INK}/></g>
+   <g fill={INK} fontSize="11">
+    <text x={xx-24} y={top+64} fontSize="15" fontWeight="bold">{c.repere}</text>
+    <text transform={`translate(${xx+16} ${top+66}) rotate(-90)`}>{c.poles}P - {c.courbe}{c.calibre}A</text>
+    <text transform={`translate(${xx-7} ${top+22}) rotate(-90)`} fontSize="10">{trunc(c.type_cable,8)||'Câble ?'} {c.nombre_conducteurs}x{virg(c.section)}</text>
+    <text transform={`translate(${xx-6} ${yLast-30}) rotate(-90)`} fontSize="13" fontWeight="bold">{trunc(c.nom,28)}</text>
+   </g>
+   {ps.map((p,i)=>{const yy=first-i*STEP;return <g key={p.id} transform={`translate(${xx} ${yy})`} color={INK}>
+    {chained(c.id,ps,i)?<path d={`M0 ${i===0?top-6-yy:STEP}V0`} stroke={INK} strokeWidth="1.6" fill="none"/>:<path d={`M0 ${i===0?top-6-yy:26}V-26`} stroke="#64748b" strokeDasharray="3 4" fill="none"/>}
+    <GlypheRgie type={p.type_point} vertical/>
+    <text x={-17} y={4} textAnchor="end" fontSize="11" fill={INK}>{p.numero}</text>
+    {detail&&<><text x={17} y={-2} fontSize="11" fontWeight="bold" fill={INK}>{c.repere}{p.numero}</text><text x={17} y={11} fontSize="9" fill="#475569">{trunc(p.type_point,18)}{p.quantite>1?` ×${p.quantite}`:''}</text></>}
+   </g>})}
+  </g>;}
+ function branch(n:Node<D,C>,parentY?:number){
+  const xx=x(n.col),y=bus(n.depth),root=parentY===undefined,bx=root?xx-60:xx;const end=Math.max(n.col,...n.leaves.map(l=>l.col),...n.nodes.map(k=>k.col));
+  return <g key={n.d.id}>
+   <g stroke={INK} fill="none" strokeWidth="1.8"><path d={`M${xx} ${parentY??y+86}V${y+52} M${xx} ${y+12}V${y}`}/><rect x={xx-13} y={y+12} width="26" height="40" fill="white"/><path d={`M${xx-8} ${y+44}l16 -24`}/>{!root&&<circle cx={xx} cy={parentY} r="3" fill={INK}/>}</g>
+   <path d={`M${bx} ${y}H${x(end)+34}`} stroke={INK} strokeWidth="3.6" fill="none"/>
+   {root&&<g stroke={INK} fill="none" strokeWidth="1.8"><path d={`M${bx} ${y}V${y+20} M${bx-9} ${y+20}H${bx+9} M${bx-9} ${y+27}H${bx+9} M${bx} ${y+27}V${y+40} M${bx-10} ${y+40}H${bx+10} M${bx-6} ${y+45}H${bx+6} M${bx-2} ${y+50}H${bx+2}`}/></g>}
+   <g fontSize="12" fill={INK}><text x={xx+18} y={y+26} fontWeight="bold">{trunc(n.d.nom,24)}</text><text x={xx+18} y={y+41}>{n.d.poles}P - {n.d.calibre}A</text><text x={xx+18} y={y+56}>Type {n.d.type} - Δ{n.d.sensibilite}mA</text>{root&&<text x={xx+18} y={y+99} fontSize="11" fill="#475569">Arrivée générale</text>}</g>
+   {n.leaves.map(l=>leaf(l.c,l.col,y))}{n.nodes.map(k=>branch(k,y))}
+  </g>;}
+ const cw=560,ch=112,cx=W-10-cw,cy=H-10-ch;
+ const cell=(x0:number,w:number,titre:string,lignes:(string|undefined)[])=><g>
+  <rect x={x0} y={cy} width={w} height={ch} fill="none" stroke={INK} strokeWidth="1.2"/><text x={x0+6} y={cy+14} fontSize="9" fill="#475569">{titre}</text>
+  {lignes.filter(Boolean).slice(0,4).map((l,i)=><text key={i} x={x0+6} y={cy+32+i*16} fontSize="11" fill={INK}>{trunc(l,Math.floor(w/6.2))}</text>)}</g>;
+ return <><div className="overflow-x-auto print:overflow-visible"><svg role="img" aria-label="Schéma unifilaire : circuits, protections et points" viewBox={`0 0 ${W} ${H}`} style={{minWidth:W,color:INK}} className="w-full bg-white ep-auto-schema" fontFamily="Arial, Helvetica, sans-serif">
+  <rect x="8" y="8" width={W-16} height={H-16} fill="none" stroke={INK} strokeWidth="2"/>
+  {layout.roots.map(n=>branch(n))}
+  <rect x={cx} y={cy} width={cw} height={ch} fill="white" stroke={INK} strokeWidth="2"/>
+  {cell(cx,250,"Adresse de l'installation électrique",[cartouche.adresse||'Adresse non renseignée','Schéma non validé pour contrôle','(symboles à valider)'])}
+  {cell(cx+250,200,"Installateur",[cartouche.installateur||'Non renseigné'])}
+  {cell(cx+450,110,"Planche",['p. 1/1','Schéma unifilaire',cartouche.alimentation])}
+ </svg></div>{anomalies.length>0&&<ul className="text-red-700 list-disc pl-5">{anomalies.map(a=><li key={a}>{a}</li>)}</ul>}{nonLineaire.length>0&&<p className="text-amber-800 text-sm">Chaînage non linéaire ou absent (affiché en pointillés) : {nonLineaire.join(', ')}.</p>}{layout.unresolved.length>0&&<p className="text-red-700">Différentiels sans arrivée générale ni amont déclarés : {layout.unresolved.map(d=>d.nom).join(', ')}</p>}{layout.orphans.length>0&&<p className="text-red-700">Circuits sans amont résolu : {layout.orphans.map(c=>c.repere).join(', ')}</p>}<p className="text-xs text-slate-600">Traits continus : raccordements des protections et chaînage des points déclarés. Pointillés : points sans chaînage déclaré, câblage non déduit. Symboles E/F/G redessinés ; protections et autres symboles à valider.</p></>;
+}

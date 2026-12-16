@@ -1,0 +1,12 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {lignesCircuits,lignesDifferentiels,lignesPoints,contenuTexte}=require('../lib/dossier.ts');
+const dg={id:'g',nom:'Général',calibre:40,sensibilite:300,poles:2,type:'A',arrivee_generale:true,position:1};
+const d1={id:'d1',nom:'D1',calibre:40,sensibilite:30,poles:2,type:'A',parent_id:'g',position:3};
+const d2={id:'d2',nom:'D2',calibre:40,sensibilite:30,poles:2,type:'A',position:5};
+const c1={id:'c1',repere:'A',nom:'Prises salon',type_circuit:'Prises',calibre:20,poles:2,courbe:'C',type_cable:'XVB',nombre_conducteurs:3,section:2.5,differentiel_id:'d1',position:4};
+const c2={id:'c2',repere:'B',nom:'Lumière',calibre:16,poles:2,courbe:'C',section:1.5,differentiel_id:null,position:6};
+const pts=[{id:'p1',circuit_id:'c1',numero:2,type_point:'Prise triple'},{id:'p2',circuit_id:'c1',numero:1,type_point:'Prise double'}];
+test('différentiels : amont',()=>{const l=lignesDifferentiels([d2,d1,dg],[c1]);assert.deepEqual(l.map(x=>x.amont),['Arrivée générale','Général','non renseigné']);assert.equal(l[1].nbCircuits,1);});
+test('circuits : câble, différentiel, socles',()=>{const l=lignesCircuits([dg,d1],[c2,c1],pts);assert.equal(l[0].cable,'XVB 3x2,5');assert.equal(l[0].protection,'2P C20 A');assert.equal(l[0].socles,5);assert.equal(l[1].differentiel,'non renseigné');assert.equal(l[1].contenu,'aucun point encodé');});
+test('points triés par numéro',()=>{assert.deepEqual(lignesPoints([c1],pts).map(p=>p.ref),['A1','A2']);});
+test('contenu texte',()=>assert.equal(contenuTexte([{type_point:'Spot'},{type_point:'Spot'}]),'2 × Spot'));

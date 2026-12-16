@@ -1,0 +1,3 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {accroche,longueur,ouverture,vide}=require('../lib/architecture.ts');
+test('grille et mur oblique',()=>{assert.deepEqual(accroche({x:13,y:26}),{x:10,y:30});assert.equal(longueur({a:{x:0,y:0},b:{x:300,y:400}}),500)});
+test('ouverture sur mur et refus chevauchement',()=>{const a=vide();a.murs.push({a:{x:0,y:100},b:{x:400,y:100},epaisseur:15});const o=ouverture(a,{x:200,y:100},'porte',90);assert.equal(o.t,.5);a.ouvertures.push(o);assert.equal(ouverture(a,{x:210,y:100},'fenetre',90),null);assert.equal(ouverture(a,{x:10,y:100},'porte',90),null)});
