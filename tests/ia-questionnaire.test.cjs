@@ -1,0 +1,9 @@
+const {test}=require('node:test');const a=require('node:assert/strict');
+const {validerReponseIA,SCHEMA_IA}=require('../lib/ia-questionnaire.ts');
+test('réponse valide conservée, interrupteurs à 1',()=>{const r=validerReponseIA({pieces:[{nom:'Salon',type:'sejour',prises:6,lumieres:2}],equipements_dedies:['Four','Four','Lave-linge'],hypotheses:['6 prises supposées']});
+ a.deepEqual(r.pieces,[{nom:'Salon',type:'sejour',prises:6,lumieres:2,interrupteurs:1}]);a.deepEqual(r.dedies,['Four','Lave-linge']);a.equal(r.hypotheses.length,1);a.equal(r.ecartes,0);});
+test('type inconnu, nom vide ou entrée non objet : écartés',()=>{const r=validerReponseIA({pieces:[{nom:'X',type:'piscine',prises:1,lumieres:1},{nom:' ',type:'hall',prises:1,lumieres:1},null,'x'],equipements_dedies:[]});a.equal(r.pieces.length,0);a.equal(r.ecartes,4);});
+test('nombres bornés à 0..100 et arrondis, NaN ou texte → 0',()=>{const r=validerReponseIA({pieces:[{nom:'A',type:'hall',prises:500,lumieres:-3},{nom:'B',type:'hall',prises:'12',lumieres:2.6}]});a.equal(r.pieces[0].prises,100);a.equal(r.pieces[0].lumieres,0);a.equal(r.pieces[1].prises,0);a.equal(r.pieces[1].lumieres,3);});
+test('entrée invalide : résultat vide sans erreur',()=>{for(const x of[null,undefined,42,'x',[]]){const r=validerReponseIA(x);a.deepEqual([r.pieces.length,r.dedies.length,r.hypotheses.length],[0,0,0]);}});
+test('limites : 30 pièces, 15 appareils dédiés, longueur des textes',()=>{const r=validerReponseIA({pieces:Array.from({length:40},(_,i)=>({nom:'P'+i,type:'autre',prises:1,lumieres:1})),equipements_dedies:Array.from({length:30},(_,i)=>'App'+i),hypotheses:['x'.repeat(1000)]});a.equal(r.pieces.length,30);a.equal(r.ecartes,10);a.equal(r.dedies.length,15);a.equal(r.hypotheses[0].length,240);});
+test('le schéma exige un format strict (aucun champ libre supplémentaire)',()=>{a.equal(SCHEMA_IA.additionalProperties,false);a.equal(SCHEMA_IA.properties.pieces.items.additionalProperties,false);});
