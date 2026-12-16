@@ -6,6 +6,7 @@ import { chantierHref } from "@/lib/chantier-context";
 import Schema from "../unifilaire/Schema";
 import { evaluerRegles, resume } from "@/lib/regles-rgie";
 import { inspectUnifilaire } from "@/lib/unifilaire-check";
+import { decouperPlanches } from "@/lib/planches";
 import { lignesCircuits, lignesDifferentiels, lignesPoints } from "@/lib/dossier";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -63,7 +64,7 @@ export default function DossierRgie() {
   const td = "border border-slate-300 px-2 py-1 align-top";
 
   return <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
-    <style>{`@page { size: A4 landscape; margin: 10mm; } @media print { .dos-page{break-after:page} .dos-page:last-child{break-after:auto} table{break-inside:auto} tr{break-inside:avoid} }`}</style>
+    <style>{`@page { size: A4 landscape; margin: 10mm; } @media print { .ep-auto-schema{min-width:0 !important;width:100% !important;height:auto !important;max-height:182mm} .dos-page{break-after:page} .dos-page:last-child{break-after:auto} table{break-inside:auto} tr{break-inside:avoid} }`}</style>
     <div className="print:hidden flex flex-wrap items-center gap-3 bg-slate-900 p-4 text-white">
       <b>Dossier électrique</b>
       <label className="flex items-center gap-2 text-sm">Installation <select className="rounded p-1 text-slate-900" value={profil} onChange={e => setProfil(e.target.value as any)}><option value="neuf">Neuve</option><option value="existant">Existante</option><option value="inconnu">Inconnue</option></select></label>
@@ -94,7 +95,7 @@ export default function DossierRgie() {
         {blocs.map(({ coffret, ddrs, circuits, points }) => {
           const nom = nomCoffret(coffret.nom);
           const regles = evaluerRegles({ ddrs, circuits, points }, profil); const r = resume(regles);
-          const diag = inspectUnifilaire(ddrs, circuits, points);
+          const diag = inspectUnifilaire(ddrs, circuits, points); const planches = decouperPlanches<any, any>(ddrs, circuits, 10);
           const lc = lignesCircuits(ddrs, circuits, points); const ld = lignesDifferentiels(ddrs, circuits); const lp = lignesPoints(circuits, points);
           return <div key={coffret.id}>
             <section className="dos-page mt-6 rounded-xl bg-white p-8 print:mt-0 print:p-0">
@@ -110,7 +111,7 @@ export default function DossierRgie() {
               </tbody></table>
             </section>
             <section className="dos-page mt-6 rounded-xl bg-white p-4 print:mt-0 print:p-0">
-              <Schema ddrs={ddrs} circuits={circuits} points={points} detail cartouche={{ adresse: [chantier.nom, chantier.adresse].filter(Boolean).join(" — "), installateur, alimentation: coffret.alimentation || chantier.alimentation || undefined }} />
+              {planches.map((pl, i) => <div key={i} className={i < planches.length - 1 ? "dos-page" : ""}><Schema ddrs={pl.ddrs} circuits={pl.circuits} points={points.filter((p: any) => pl.circuits.some((c: any) => c.id === p.circuit_id))} detail cartouche={{ adresse: [chantier.nom, chantier.adresse].filter(Boolean).join(" — "), installateur, alimentation: coffret.alimentation || chantier.alimentation || undefined, planche: `p. ${i + 1}/${planches.length}` }} /></div>)}
             </section>
             <section className="dos-page mt-6 rounded-xl bg-white p-8 print:mt-0 print:p-0">
               <h2 className="text-xl font-bold">Coffret « {nom} » — points et contrôles</h2>

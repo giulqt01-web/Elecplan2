@@ -4,7 +4,7 @@ import {cablageCircuit} from '@/lib/installation-model';
 type D=Protection & {nom:string;calibre:number;sensibilite:number;poles:number;type:string};
 type C=Depart & {repere:string;nom:string;calibre:number;poles:number;courbe:string;type_cable:string;section:number;nombre_conducteurs:number};
 type P={id:string;circuit_id:string;numero:number;type_point:string;quantite:number;alimente_par?:string|null};
-export type Cartouche={adresse?:string;installateur?:string;alimentation?:string};
+export type Cartouche={adresse?:string;installateur?:string;alimentation?:string;planche?:string};
 const trunc=(s:string|null|undefined,n:number)=>{const t=(s??'').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
 const virg=(n:number)=>String(n).replace('.',',');
 const INK='#111827';
@@ -60,6 +60,6 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
   <rect x={cx} y={cy} width={cw} height={ch} fill="white" stroke={INK} strokeWidth="2"/>
   {cell(cx,250,"Adresse de l'installation électrique",[cartouche.adresse||'Adresse non renseignée','Schéma non validé pour contrôle','(symboles à valider)'])}
   {cell(cx+250,200,"Installateur",[cartouche.installateur||'Non renseigné'])}
-  {cell(cx+450,110,"Planche",['p. 1/1','Schéma unifilaire',cartouche.alimentation])}
+  {cell(cx+450,110,"Planche",[cartouche.planche||'p. 1/1','Schéma unifilaire',cartouche.alimentation])}
  </svg></div>{anomalies.length>0&&<ul className="text-red-700 list-disc pl-5">{anomalies.map(a=><li key={a}>{a}</li>)}</ul>}{nonLineaire.length>0&&<p className="text-amber-800 text-sm">Chaînage non linéaire ou absent (affiché en pointillés) : {nonLineaire.join(', ')}.</p>}{layout.unresolved.length>0&&<p className="text-red-700">Différentiels sans arrivée générale ni amont déclarés : {layout.unresolved.map(d=>d.nom).join(', ')}</p>}{layout.orphans.length>0&&<p className="text-red-700">Circuits sans amont résolu : {layout.orphans.map(c=>c.repere).join(', ')}</p>}<p className="text-xs text-slate-600">Traits continus : raccordements des protections et chaînage des points déclarés. Pointillés : points sans chaînage déclaré, câblage non déduit. Symboles E/F/G redessinés ; protections et autres symboles à valider.</p></>;
 }
