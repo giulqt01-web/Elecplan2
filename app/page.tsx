@@ -4,6 +4,7 @@ import { chantierHref } from "@/lib/chantier-context";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import AvancementChantier from "./shared/AvancementChantier";
 
 const ICONES_OUTILS: Record<string, string> = {
   "Schéma unifilaire": "M13 2 4 14h7l-1 8 9-12h-7z",
@@ -12,6 +13,8 @@ const ICONES_OUTILS: Record<string, string> = {
   "Calculs électriques": "M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4",
   "Contrôle RGIE": "M12 3 4 6v6c0 5 3.5 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4",
   "Devis": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6",
+  "Photos": "M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 100-8 4 4 0 000 8z",
+  "Points": "M12 5a3 3 0 100 6 3 3 0 000-6zM12 11v9M7 20h10",
 };
 const tools = [
   { icon: "⚡", name: "Schéma unifilaire", description: "Créez vos schémas électriques." },
@@ -561,31 +564,33 @@ export default function Home() {
                 </div>
               </section>
 
-              <h3 className="mb-5 text-xl font-bold">
-                Dossier électrique
+              <AvancementChantier chantierId={selected.id} />
+
+              <h3 className="mb-3 text-lg font-bold">
+                Accès rapides
               </h3>
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {[
-                  "Coffrets électriques",
-                  "Circuits électriques",
-                  "Points électriques",
-                  "Schéma unifilaire",
-                  "Plan de position",
-                  "Contrôle RGIE",
-                  "Export PDF",
-                  "Devis",
-                ].map((module) => (
-                  <div
-                    key={module}
-                    className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {([
+                  ["Devis", "/devis", "Devis"],
+                  ["Coffrets", "/coffrets", "Coffrets électriques"],
+                  ["Générateur", "/generateur", "Schéma unifilaire"],
+                  ["Schéma unifilaire", "/unifilaire", "Schéma unifilaire"],
+                  ["Plan de position", "/plan", "Plan de position"],
+                  ["Dossier PDF et contrôles", "/dossier-rgie", "Contrôle RGIE"],
+                  ["Photos", "/photos", "Photos"],
+                  ["Points", "/points", "Points"],
+                ] as const).map(([libelle, chemin, icone]) => (
+                  <button
+                    key={libelle}
+                    onClick={() => router.push(chantierHref(chemin, selected.id))}
+                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-blue-400 hover:shadow-md"
                   >
-                    <div className="mb-3 text-2xl">⚡</div>
-                    <h4 className="font-semibold">{module}</h4>
-                    <p className="mt-2 text-xs text-slate-500">
-                      {["Coffrets électriques", "Circuits électriques", "Points électriques", "Schéma unifilaire", "Plan de position", "Contrôle RGIE", "Export PDF", "Devis"].includes(module) ? <button className="text-blue-700 underline" onClick={() => router.push(chantierHref(module === "Devis" ? "/devis" : module === "Export PDF" || module === "Contrôle RGIE" ? "/dossier-rgie" : module === "Plan de position" ? "/plan" : module === "Schéma unifilaire" ? "/unifilaire" : module === "Points électriques" ? "/points" : "/coffrets", selected.id))}>Ouvrir le module</button> : "Module en développement"}
-                    </p>
-                  </div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#101e32] text-yellow-400">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONES_OUTILS[icone] || ICONES_OUTILS["Schéma unifilaire"]} /></svg>
+                    </span>
+                    <span className="text-sm font-semibold leading-tight">{libelle}</span>
+                  </button>
                 ))}
               </div>
             </>
