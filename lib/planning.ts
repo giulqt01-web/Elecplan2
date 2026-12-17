@@ -29,3 +29,29 @@ export function validerSaisie(s: Saisie): string | null {
   if (f <= d) return 'La fin doit être après le début.';
   return null;
 }
+
+export type Rapide = { heureDebut: string; heureFin: string; titre: string };
+const hhmm = (h: number, m: number) => `${p2(h)}:${p2(m)}`;
+/**
+ * Saisie rapide : « 10h chantier bxl 16h devis Waterloo 18h30-19h30 devis La Louvière ».
+ * Chaque heure démarre une ligne ; sans heure de fin, durée par défaut 1 h. Renvoie null si le texte est inutilisable.
+ */
+export function analyserSaisieRapide(texte: string): Rapide[] | null {
+  const re = /(?:^|\s)(\d{1,2})\s*[h:]\s*(\d{2})?(?:\s*(?:-|–|à)\s*(\d{1,2})\s*[h:]\s*(\d{2})?)?(?=\s|$)/gi;
+  const reperes: { index: number; fin: number; h: number; m: number; h2?: number; m2?: number }[] = [];
+  let r: RegExpExecArray | null;
+  while ((r = re.exec(texte))) reperes.push({ index: r.index, fin: r.index + r[0].length, h: +r[1], m: r[2] ? +r[2] : 0, h2: r[3] ? +r[3] : undefined, m2: r[4] ? +r[4] : 0 });
+  if (!reperes.length || texte.slice(0, reperes[0].index).trim()) return null;
+  const out: Rapide[] = [];
+  for (let i = 0; i < reperes.length; i++) {
+    const t = reperes[i];
+    const titre = texte.slice(t.fin, i + 1 < reperes.length ? reperes[i + 1].index : undefined).trim();
+    if (!titre || t.h > 23 || t.m > 59) return null;
+    let fh: number, fm: number;
+    if (t.h2 !== undefined) { if (t.h2 > 23 || (t.m2 ?? 0) > 59) return null; fh = t.h2; fm = t.m2 ?? 0; }
+    else if (t.h < 23) { fh = t.h + 1; fm = t.m; } else { fh = 23; fm = 59; }
+    if (fh * 60 + fm <= t.h * 60 + t.m) return null;
+    out.push({ heureDebut: hhmm(t.h, t.m), heureFin: hhmm(fh, fm), titre });
+  }
+  return out;
+}

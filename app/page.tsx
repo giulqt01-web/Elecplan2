@@ -579,7 +579,6 @@ export default function Home() {
                   ["Schéma unifilaire", "/unifilaire", "Schéma unifilaire"],
                   ["Plan de position", "/plan", "Plan de position"],
                   ["Dossier PDF et contrôles", "/dossier-rgie", "Contrôle RGIE"],
-                  ["Planifier une intervention", "/planning", "Planning"],
                   ["Photos", "/photos", "Photos"],
                   ["Points", "/points", "Points"],
                 ] as const).map(([libelle, chemin, icone]) => (
