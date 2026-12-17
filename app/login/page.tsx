@@ -5,10 +5,10 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
-// Vidéo de démonstration : renseigner NEXT_PUBLIC_DEMO_VIDEO_URL (lien YouTube, Vimeo ou fichier .mp4/.webm). Sans lien, rien ne s'affiche.
-const DEMO = (process.env.NEXT_PUBLIC_DEMO_VIDEO_URL || "").trim();
+// Vidéo de démonstration : renseigner NEXT_PUBLIC_DEMO_VIDEO_URL (lien YouTube, Vimeo ou fichier .mp4/.webm). Par défaut : /demo.mp4 (animation illustrée dans public/).
+const DEMO = (process.env.NEXT_PUBLIC_DEMO_VIDEO_URL || "/demo.mp4").trim();
 function lienIntegre(url: string): { type: "iframe" | "video"; src: string } | null {
-  if (!/^https:\/\//i.test(url)) return null;
+  if (!/^https:\/\//i.test(url) && !/^\/[\w./-]+$/.test(url)) return null;
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
   if (yt) return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0` };
   const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
@@ -189,10 +189,10 @@ export default function LoginPage() {
           {!demoOuverte ? (
             <button type="button" onClick={() => setDemoOuverte(true)} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-600 bg-white/5 p-4 text-white hover:bg-white/10">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 text-lg text-slate-900">▶</span>
-              <span className="text-left"><b className="block">Voir la démonstration</b><span className="text-xs text-slate-300">Le schéma unifilaire en quelques minutes</span></span>
+              <span className="text-left"><b className="block">Voir la démonstration</b><span className="text-xs text-slate-300">Animation de 40 secondes (illustration)</span></span>
             </button>
           ) : demo.type === "video" ? (
-            <video src={demo.src} controls autoPlay playsInline preload="metadata" className="w-full rounded-2xl bg-black" />
+            <video src={demo.src} controls autoPlay playsInline preload="none" className="w-full rounded-2xl bg-black" />
           ) : (
             <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black">
               <iframe src={demo.src} title="Démonstration ElecPlan" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="h-full w-full border-0" />
