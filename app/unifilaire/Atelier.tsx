@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import SymboleRgie from '../shared/SymboleRgie';
 import Schema, { type Cartouche, type Selection } from './Schema';
 import { nextReference } from '@/lib/schema-layout';
+import { changerMultiplicite } from '@/lib/rgie-symbols';
 import { supabase } from '@/lib/supabase';
 
 type DDR = { id: string; nom: string; calibre: number; sensibilite: number; poles: number; type: string; parent_id?: string | null; arrivee_generale?: boolean | null; position: number };
@@ -42,7 +43,7 @@ function Viewport({ w, h, children, plein, onPlein }: { w: number; h: number; ch
   const dist = () => { const [a, b] = [...ptrs.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 
   return <div ref={box} className="relative select-none overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
-    style={{ height: plein ? 'calc(100dvh - 16px)' : '62vh', touchAction: 'none', backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+    style={{ height: plein ? 'calc(100dvh - 16px)' : '72vh', touchAction: 'none', backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '16px 16px' }}
     onPointerDown={e => { ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); gest.current.moved = 0; if (ptrs.current.size === 2) gest.current.dist = dist(); }}
     onPointerMove={e => {
       const prev = ptrs.current.get(e.pointerId); if (!prev) return;
@@ -191,6 +192,7 @@ export default function Atelier({ coffretId, ddrs, circuits, points, drop, detai
     <div className="min-w-0 flex-1">
       <Schema ddrs={ddrs} circuits={circuits} points={points} drop={drop} detail={detail} cartouche={cartouche} selection={sel}
         onSelect={s => { setAjout(null); setSel(p => (p && s && p.id === s.id ? null : s)); }}
+        onMultiplier={async (id, delta) => { const p = points.find(x => x.id === id); const t = p && changerMultiplicite(p.type_point, delta); if (!t) return; const r = await supabase.from('points_electriques').update({ type_point: t }).eq('id', id); if (!r.error) onChanged(); }}
         onAjouter={catalogue.length && drop ? (id => { setSel(null); setAjout(id); }) : undefined}
         renderViewport={(svg, w, h) => <Viewport w={w} h={h} plein={plein} onPlein={() => setPlein(p => !p)}>{svg}</Viewport>} />
     </div>

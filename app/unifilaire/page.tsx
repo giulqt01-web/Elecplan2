@@ -130,7 +130,7 @@ export default function UnifilairePage() {
         <Link className="mt-2 inline-block text-sm text-blue-700 underline" href={chantierHref("/points",chantier)}>Modifier les fiches de points existantes</Link>
       </section>
       {erreur && <p className="text-red-700">{erreur}</p>}
-      <div className="ep-schema-layout grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">{loading ? <p>Chargement…</p> : !coffret ? <p>Aucun coffret sélectionné.</p> : <section className="ep-schema-sheet bg-white border rounded-xl p-3 md:p-6 overflow-x-auto print:overflow-visible print:border-0">
+      <div className="ep-schema-layout grid gap-4">{loading ? <p>Chargement…</p> : !coffret ? <p>Aucun coffret sélectionné.</p> : <section className="ep-schema-sheet bg-white border rounded-xl p-3 md:p-6 overflow-x-auto print:overflow-visible print:border-0">
         <h2 className="text-xl font-bold">{projet?.nom} — {nomCoffret(tableau?.nom||"")}</h2><p>{projet?.adresse}</p><p>Alimentation déclarée : {tableau?.alimentation || projet?.alimentation}</p>
         <p className="my-4 border border-amber-400 p-3 text-sm">Simplicité 07 — Protections et chaînage des points selon raccordements déclarés ; pointillés = chaînage non déclaré. Symboles non validés RGIE. Ne pas utiliser pour réception.</p>
         <div className="my-4 rounded border border-slate-300 p-3 text-sm" style={{breakInside:"avoid"}}><b>Contrôle des données encodées (hors RGIE)</b><p>{diagnostic.differentiels} différentiels · {diagnostic.circuits} circuits · {diagnostic.fiches} fiches de points</p>{diagnostic.warnings.length ? <ul className="list-disc pl-5 text-amber-900">{diagnostic.warnings.map(w=><li key={w}>{w}</li>)}</ul> : <p>Aucune anomalie détectée par ces contrôles de données. Ne vaut pas validation électrique.</p>}</div>
@@ -142,7 +142,7 @@ export default function UnifilairePage() {
         {liaisons.length>0&&<div className="mt-3 text-xs"><b>Associations déclarées (non tracées)</b>{liaisons.map(l=>{const ref=(id:string)=>{const p=points.find(p=>p.id===id);return p?pointReference(circuits.find(c=>c.id===p.circuit_id)?.repere,p.numero):"Autre coffret";};return <p key={l.id}>{ref(l.commande_id)} → {ref(l.recepteur_id)} · {l.type_liaison}</p>;})}</div>}
         {!ddrs.length && !circuits.length && <p>Ce coffret est vide.</p>}
         <div className="mt-6 border border-slate-700 p-3 text-sm" style={{breakInside:"avoid"}}><b>ELECPLAN — SCHÉMA DE TRAVAIL</b><div>Chantier : {projet?.nom} · Coffret : {nomCoffret(tableau?.nom||"")}</div><div>Adresse : {projet?.adresse}</div><div>Simplicité 06 · Format {format} {orientation==="landscape"?"paysage":"portrait"} · Date : {new Date().toLocaleDateString("fr-BE")}</div><div>Auteur / installateur : {installateur || "à compléter"}</div></div>
-      </section>}<aside className="hidden lg:block print:hidden bg-white rounded-xl p-3 self-start sticky top-2"><h2 className="font-bold">Bibliothèque</h2><p className="text-xs mb-2">Glisser sur un circuit</p>{equipements.map(t=><button key={t} draggable={!adding&&!loading} onDragStart={e=>{e.dataTransfer.setData("application/elecplan-equipement",t);e.dataTransfer.effectAllowed="copy";}} className="block w-full text-left border rounded p-2 mb-1 cursor-grab"><span className="flex items-center gap-2"><SymboleRgie type={t}/>{t}</span></button>)}</aside></div>
+      </section>}</div>
     </main>
   </div>;
 }

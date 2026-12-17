@@ -6,3 +6,15 @@ export function symboleRgie(type:string) {
  const kind = ({'plafonnier':'lampe','spot':'lampe','eclairage exterieur':'lampe','eclairage':'lampe','applique':'applique','simple allumage':'inter','interrupteur':'inter','double allumage':'double','va-et-vient':'vaetvient','permutateur':'permutateur','bouton-poussoir':'poussoir','prise data':'data','rj45':'data','sonnette':'sonnette','domotique':'domotique','detecteur de mouvement':'detecteur'} as Record<string,string>)[t] || 'inconnu';
  return {kind,count:1,terre:false,enfant:false,etanche:false};
 }
+
+const MOTS_MULTI = ['', 'simple', 'double', 'triple', 'quadruple'];
+/** Nom de la prise avec une prise de plus (delta=1) ou de moins (delta=-1) ; null si impossible (pas une prise, min 1, max 4). */
+export function changerMultiplicite(type: string, delta: number): string | null {
+ const s = symboleRgie(type);
+ if (s.kind !== 'prise') return null;
+ const n = s.count + delta;
+ if (n < 1 || n > 4) return null;
+ const reste = type.trim().replace(/^prise\s*/i, '').replace(/\b(simple|double|triple|quadruple)\b\s*/i, '').trim();
+ const mot = n === 1 ? (reste ? '' : 'simple') : MOTS_MULTI[n];
+ return ['Prise', mot, reste].filter(Boolean).join(' ');
+}
