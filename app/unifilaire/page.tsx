@@ -1,7 +1,7 @@
 "use client";
 import SymboleRgie from "../shared/SymboleRgie";
 import ControlesRgie from "../shared/ControlesRgie";
-import Schema from "./Schema";
+import Atelier from "./Atelier";
 import { inspectUnifilaire } from "@/lib/unifilaire-check";
 import { pointReference } from "@/lib/point-reference";
 import { scopeChantiers, initialChantier, chantierHref } from "@/lib/chantier-context";
@@ -9,7 +9,7 @@ import { compter, type Composition } from "@/lib/composition";
 import { enregistrerContenu } from "@/lib/contenu-db";
 import ContenuCircuit from "../shared/ContenuCircuit";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
@@ -40,6 +40,7 @@ export default function UnifilairePage() {
   const [installateur, setInstallateur] = useState("");
   const [compact, setCompact] = useState(true);
   const [revision, setRevision] = useState(0);
+  const dernierCoffret = useRef("");
   const [adding,setAdding]=useState(false);
   const [ouvertC,setOuvertC]=useState<string|null>(null);
   const [brouillon,setBrouillon]=useState<Composition>({});
@@ -69,8 +70,9 @@ export default function UnifilairePage() {
   }, [chantier]);
   useEffect(() => {
     let active = true;
-    if (!coffret) return;
-    setLoading(true); setErreur(""); setDdrs([]); setCircuits([]); setPoints([]); setLiaisons([]);
+    if (!coffret) { dernierCoffret.current = ""; return; }
+    if (dernierCoffret.current !== coffret) { setLoading(true); setDdrs([]); setCircuits([]); setPoints([]); setLiaisons([]); }
+    dernierCoffret.current = coffret; setErreur("");
     Promise.all([
       supabase.from("differentiels").select("*").eq("coffret_id", coffret).order("position"),
       supabase.from("circuits").select("*").eq("coffret_id", coffret).order("position")
@@ -132,7 +134,7 @@ export default function UnifilairePage() {
         <p className="my-4 border border-amber-400 p-3 text-sm">Simplicité 07 — Protections et chaînage des points selon raccordements déclarés ; pointillés = chaînage non déclaré. Symboles non validés RGIE. Ne pas utiliser pour réception.</p>
         <div className="my-4 rounded border border-slate-300 p-3 text-sm" style={{breakInside:"avoid"}}><b>Contrôle des données encodées (hors RGIE)</b><p>{diagnostic.differentiels} différentiels · {diagnostic.circuits} circuits · {diagnostic.fiches} fiches de points</p>{diagnostic.warnings.length ? <ul className="list-disc pl-5 text-amber-900">{diagnostic.warnings.map(w=><li key={w}>{w}</li>)}</ul> : <p>Aucune anomalie détectée par ces contrôles de données. Ne vaut pas validation électrique.</p>}</div>
         <ControlesRgie entree={{ddrs,circuits,points}}/>
-        <Schema ddrs={ddrs} circuits={circuits} points={points} drop={(id,type)=>void ajouterPoints(id,type,1)} detail={!compact} cartouche={{adresse:[projet?.nom,projet?.adresse].filter(Boolean).join(" — "),installateur,alimentation:tableau?.alimentation||projet?.alimentation||undefined}}/>
+        <Atelier coffretId={coffret} onChanged={()=>setRevision(v=>v+1)} ddrs={ddrs} circuits={circuits} points={points} drop={(id,type)=>void ajouterPoints(id,type,1)} detail={!compact} cartouche={{adresse:[projet?.nom,projet?.adresse].filter(Boolean).join(" — "),installateur,alimentation:tableau?.alimentation||projet?.alimentation||undefined}}/>
         {liaisons.length>0&&<div className="mt-3 text-xs"><b>Associations déclarées (non tracées)</b>{liaisons.map(l=>{const ref=(id:string)=>{const p=points.find(p=>p.id===id);return p?pointReference(circuits.find(c=>c.id===p.circuit_id)?.repere,p.numero):"Autre coffret";};return <p key={l.id}>{ref(l.commande_id)} → {ref(l.recepteur_id)} · {l.type_liaison}</p>;})}</div>}
         {!ddrs.length && !circuits.length && <p>Ce coffret est vide.</p>}
         <div className="mt-6 border border-slate-700 p-3 text-sm" style={{breakInside:"avoid"}}><b>ELECPLAN — SCHÉMA DE TRAVAIL</b><div>Chantier : {projet?.nom} · Coffret : {nomCoffret(tableau?.nom||"")}</div><div>Adresse : {projet?.adresse}</div><div>Simplicité 06 · Format {format} {orientation==="landscape"?"paysage":"portrait"} · Date : {new Date().toLocaleDateString("fr-BE")}</div><div>Auteur / installateur : {installateur || "à compléter"}</div></div>

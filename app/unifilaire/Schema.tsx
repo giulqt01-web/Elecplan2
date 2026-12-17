@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react';
 import {GlypheRgie} from '../shared/SymboleRgie';
 import {schemaLayout, type Node, type Protection, type Depart} from '@/lib/schema-layout';
 import {cablageCircuit} from '@/lib/installation-model';
@@ -9,7 +10,8 @@ const trunc=(s:string|null|undefined,n:number)=>{const t=(s??'').trim();return t
 const virg=(n:number)=>String(n).replace('.',',');
 const INK='#111827';
 // Présentation « planche » : jeu de barres épais, circuits verticaux, textes tournés, cadre et cartouche.
-export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=true}:{ddrs:D[];circuits:C[];points:P[];drop?:(id:string,type:string)=>void;cartouche?:Cartouche;detail?:boolean}){
+export type Selection={type:'circuit'|'ddr';id:string}|null;
+export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=true,selection=null,onSelect,renderViewport}:{ddrs:D[];circuits:C[];points:P[];drop?:(id:string,type:string)=>void;cartouche?:Cartouche;detail?:boolean;selection?:Selection;onSelect?:(s:Selection)=>void;renderViewport?:(svg:ReactNode,w:number,h:number)=>ReactNode}){
  const layout=schemaLayout(ddrs,circuits);const stride=detail?150:120;const STEP=50;const x=(col:number)=>120+col*stride;
  const items=(id:string)=>points.filter(p=>p.circuit_id===id).sort((a,b)=>a.numero-b.numero);
  const wires=new Map(circuits.map(c=>[c.id,cablageCircuit(c.id,points)]));
@@ -26,7 +28,7 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
  function leaf(c:C,col:number,y:number){
   const xx=x(col),ps=items(c.id),first=top-52,yLast=first-Math.max(0,ps.length-1)*STEP;
   return <g key={c.id} onDragOver={e=>{if(e.dataTransfer.types.includes('application/elecplan-equipement'))e.preventDefault();}} onDrop={e=>{e.preventDefault();drop?.(c.id,e.dataTransfer.getData('application/elecplan-equipement'));}}>
-   <rect x={xx-26} y={20} width={stride-14} height={y-20} fill="transparent" className="hover:fill-blue-50/40 print:fill-transparent"/>
+   <rect x={xx-26} y={20} width={stride-14} height={y-20} fill="transparent" className={`${selection?.id===c.id?'fill-amber-200/60':'hover:fill-blue-50/40'} print:fill-transparent ${onSelect?'cursor-pointer':''}`} onClick={()=>onSelect?.({type:'circuit',id:c.id})}/>
    <g stroke={INK} fill="none" strokeWidth="1.6"><path d={`M${xx} ${y}V${top+65} M${xx} ${top+30}V${top-6}`}/><rect x={xx-9} y={top+30} width="18" height="35" fill="white" stroke="none"/><path d={`M${xx-8} ${top+62}l14 -27`}/><circle cx={xx} cy={y} r="3" fill={INK}/></g>
    <g fill={INK} fontSize="11">
     <text x={xx-24} y={top+64} fontSize="15" fontWeight="bold">{c.repere}</text>
@@ -47,19 +49,21 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
    <g stroke={INK} fill="none" strokeWidth="1.8"><path d={`M${xx} ${parentY??y+86}V${y+52} M${xx} ${y+12}V${y}`}/><rect x={xx-13} y={y+12} width="26" height="40" fill="white"/><path d={`M${xx-8} ${y+44}l16 -24`}/>{!root&&<circle cx={xx} cy={parentY} r="3" fill={INK}/>}</g>
    <path d={`M${bx} ${y}H${x(end)+34}`} stroke={INK} strokeWidth="3.6" fill="none"/>
    {root&&<g stroke={INK} fill="none" strokeWidth="1.8"><path d={`M${bx} ${y}V${y+20} M${bx-9} ${y+20}H${bx+9} M${bx-9} ${y+27}H${bx+9} M${bx} ${y+27}V${y+40} M${bx-10} ${y+40}H${bx+10} M${bx-6} ${y+45}H${bx+6} M${bx-2} ${y+50}H${bx+2}`}/></g>}
-   <g fontSize="12" fill={INK}><text x={xx+18} y={y+26} fontWeight="bold">{trunc(n.d.nom,24)}</text><text x={xx+18} y={y+41}>{n.d.poles}P - {n.d.calibre}A</text><text x={xx+18} y={y+56}>Type {n.d.type} - Δ{n.d.sensibilite}mA</text>{root&&<text x={xx+18} y={y+99} fontSize="11" fill="#475569">Arrivée générale</text>}</g>
+   {onSelect&&<rect x={xx-16} y={y+6} width={200} height={72} rx="6" fill="transparent" className={`${selection?.id===n.d.id?'fill-amber-200/60':'hover:fill-blue-50/40'} print:fill-transparent cursor-pointer`} onClick={()=>onSelect({type:'ddr',id:n.d.id})}/>}
+   <g fontSize="12" fill={INK} pointerEvents="none"><text x={xx+18} y={y+26} fontWeight="bold">{trunc(n.d.nom,24)}</text><text x={xx+18} y={y+41}>{n.d.poles}P - {n.d.calibre}A</text><text x={xx+18} y={y+56}>Type {n.d.type} - Δ{n.d.sensibilite}mA</text>{root&&<text x={xx+18} y={y+99} fontSize="11" fill="#475569">Arrivée générale</text>}</g>
    {n.leaves.map(l=>leaf(l.c,l.col,y))}{n.nodes.map(k=>branch(k,y))}
   </g>;}
  const cw=560,ch=112,cx=W-10-cw,cy=H-10-ch;
  const cell=(x0:number,w:number,titre:string,lignes:(string|undefined)[])=><g>
   <rect x={x0} y={cy} width={w} height={ch} fill="none" stroke={INK} strokeWidth="1.2"/><text x={x0+6} y={cy+14} fontSize="9" fill="#475569">{titre}</text>
   {lignes.filter(Boolean).flatMap(l=>{const max=Math.floor(w/6.2),out:string[]=[];let cur='';for(const mot of String(l).split(' ')){if(cur&&(cur+' '+mot).length>max){out.push(cur);cur=mot}else cur=cur?cur+' '+mot:mot}if(cur)out.push(cur);return out}).slice(0,5).map((l,i)=><text key={i} x={x0+6} y={cy+32+i*15} fontSize="11" fill={INK}>{trunc(l,Math.floor(w/6.2))}</text>)}</g>;
- return <><div className="overflow-x-auto print:overflow-visible"><svg role="img" aria-label="Schéma unifilaire : circuits, protections et points" viewBox={`0 0 ${W} ${H}`} style={{minWidth:W,color:INK}} className="w-full bg-white ep-auto-schema" fontFamily="Arial, Helvetica, sans-serif">
+ const svg=<svg role="img" aria-label="Schéma unifilaire : circuits, protections et points" viewBox={`0 0 ${W} ${H}`} style={{minWidth:W,color:INK,...(renderViewport?{width:W,height:H,maxWidth:'none'}:{})}} className={`${renderViewport?'':'w-full '}bg-white ep-auto-schema`} fontFamily="Arial, Helvetica, sans-serif">
   <rect x="8" y="8" width={W-16} height={H-16} fill="none" stroke={INK} strokeWidth="2"/>
   {layout.roots.map(n=>branch(n))}
   <rect x={cx} y={cy} width={cw} height={ch} fill="white" stroke={INK} strokeWidth="2"/>
   {cell(cx,250,"Adresse de l'installation électrique",[cartouche.adresse||'Adresse non renseignée','Schéma non validé pour contrôle','(symboles à valider)'])}
   {cell(cx+250,200,"Installateur",[cartouche.installateur||'Non renseigné'])}
   {cell(cx+450,110,"Planche",[cartouche.planche||'p. 1/1','Schéma unifilaire',cartouche.alimentation])}
- </svg></div>{anomalies.length>0&&<ul className="text-red-700 list-disc pl-5">{anomalies.map(a=><li key={a}>{a}</li>)}</ul>}{nonLineaire.length>0&&<p className="text-amber-800 text-sm">Chaînage non linéaire ou absent (affiché en pointillés) : {nonLineaire.join(', ')}.</p>}{layout.unresolved.length>0&&<p className="text-red-700">Différentiels sans arrivée générale ni amont déclarés : {layout.unresolved.map(d=>d.nom).join(', ')}</p>}{layout.orphans.length>0&&<p className="text-red-700">Circuits sans amont résolu : {layout.orphans.map(c=>c.repere).join(', ')}</p>}<p className="text-xs text-slate-600">Traits continus : raccordements des protections et chaînage des points déclarés. Pointillés : points sans chaînage déclaré, câblage non déduit. Symboles E/F/G redessinés ; protections et autres symboles à valider.</p></>;
+ </svg>;
+ return <>{renderViewport?renderViewport(svg,W,H):<div className="overflow-x-auto print:overflow-visible">{svg}</div>}{anomalies.length>0&&<ul className="text-red-700 list-disc pl-5">{anomalies.map(a=><li key={a}>{a}</li>)}</ul>}{nonLineaire.length>0&&<p className="text-amber-800 text-sm">Chaînage non linéaire ou absent (affiché en pointillés) : {nonLineaire.join(', ')}.</p>}{layout.unresolved.length>0&&<p className="text-red-700">Différentiels sans arrivée générale ni amont déclarés : {layout.unresolved.map(d=>d.nom).join(', ')}</p>}{layout.orphans.length>0&&<p className="text-red-700">Circuits sans amont résolu : {layout.orphans.map(c=>c.repere).join(', ')}</p>}<p className="text-xs text-slate-600">Traits continus : raccordements des protections et chaînage des points déclarés. Pointillés : points sans chaînage déclaré, câblage non déduit. Symboles E/F/G redessinés ; protections et autres symboles à valider.</p></>;
 }
