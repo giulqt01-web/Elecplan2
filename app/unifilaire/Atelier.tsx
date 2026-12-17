@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import SymboleRgie from '../shared/SymboleRgie';
 import Schema, { type Cartouche, type Selection } from './Schema';
 import { nextReference } from '@/lib/schema-layout';
 import { supabase } from '@/lib/supabase';
@@ -167,17 +168,33 @@ function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged
   </aside>;
 }
 
-export default function Atelier({ coffretId, ddrs, circuits, points, drop, detail, cartouche, onChanged }: { coffretId: string; ddrs: DDR[]; circuits: Circuit[]; points: Point[]; drop?: (id: string, type: string) => void; detail?: boolean; cartouche?: Cartouche; onChanged: () => void }) {
+/** Choix rapide d'un élément à ajouter au bout d'un circuit. */
+function Ajouter({ circuit, catalogue, dernier, onAjouter, onClose }: { circuit: Circuit; catalogue: string[]; dernier?: string; onAjouter: (type: string) => void; onClose: () => void }) {
+  return <aside className="fixed inset-x-0 bottom-0 z-[70] max-h-[65vh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:w-[300px] lg:self-start lg:rounded-xl lg:shadow-sm print:hidden">
+    <div className="mb-3 flex items-center justify-between"><h3 className="font-bold">Ajouter au circuit {circuit.repere}</h3><button aria-label="Fermer" className="px-2 text-slate-500" onClick={onClose}>✕</button></div>
+    {dernier && <button className="mb-2 w-full rounded-lg bg-yellow-400 px-3 py-2 text-left text-sm font-semibold text-slate-900" onClick={() => onAjouter(dernier)}>+ Un de plus : {dernier}</button>}
+    <div className="grid grid-cols-2 gap-1.5">
+      {catalogue.map(t => <button key={t} onClick={() => onAjouter(t)} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-left text-xs font-medium text-slate-800 hover:border-yellow-400"><span className="shrink-0 text-slate-800"><SymboleRgie type={t} /></span><span>{t}</span></button>)}
+    </div>
+    <p className="mt-2 text-xs text-slate-500">Chaque appui ajoute l’élément au bout du circuit. Ferme ce panneau quand tu as fini.</p>
+  </aside>;
+}
+
+export default function Atelier({ coffretId, ddrs, circuits, points, drop, detail, cartouche, onChanged, catalogue = [] }: { catalogue?: string[]; coffretId: string; ddrs: DDR[]; circuits: Circuit[]; points: Point[]; drop?: (id: string, type: string) => void; detail?: boolean; cartouche?: Cartouche; onChanged: () => void }) {
   const [sel, setSel] = useState<Selection>(null);
   const [plein, setPlein] = useState(false);
+  const [ajout, setAjout] = useState<string | null>(null);
+  useEffect(() => { if (ajout && !circuits.some(x => x.id === ajout)) setAjout(null); }, [ajout, circuits]);
   useEffect(() => { if (sel && !(sel.type === 'circuit' ? circuits : ddrs).some(x => x.id === sel.id)) setSel(null); }, [sel, ddrs, circuits]);
   useEffect(() => { if (!plein) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, [plein]);
   return <div className={plein ? 'fixed inset-0 z-[60] flex flex-col gap-2 bg-white p-2 lg:flex-row' : 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]'}>
     <div className="min-w-0 flex-1">
       <Schema ddrs={ddrs} circuits={circuits} points={points} drop={drop} detail={detail} cartouche={cartouche} selection={sel}
-        onSelect={s => setSel(p => (p && s && p.id === s.id ? null : s))}
+        onSelect={s => { setAjout(null); setSel(p => (p && s && p.id === s.id ? null : s)); }}
+        onAjouter={catalogue.length && drop ? (id => { setSel(null); setAjout(id); }) : undefined}
         renderViewport={(svg, w, h) => <Viewport w={w} h={h} plein={plein} onPlein={() => setPlein(p => !p)}>{svg}</Viewport>} />
     </div>
+    {ajout && circuits.find(x => x.id === ajout) && <Ajouter circuit={circuits.find(x => x.id === ajout)!} catalogue={catalogue} dernier={[...points.filter(p => p.circuit_id === ajout)].sort((a, b) => a.numero - b.numero).at(-1)?.type_point} onAjouter={t => drop?.(ajout, t)} onClose={() => setAjout(null)} />}
     {sel && <Parametres sel={sel} ddrs={ddrs} circuits={circuits} points={points} coffretId={coffretId} onClose={() => setSel(null)} onChanged={onChanged} />}
   </div>;
 }

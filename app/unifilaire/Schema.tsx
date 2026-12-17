@@ -12,7 +12,7 @@ const virg=(n:number)=>String(n).replace('.',',');
 const INK='#111827';
 // Présentation « planche » : jeu de barres épais, circuits verticaux, textes tournés, cadre et cartouche.
 export type Selection={type:'circuit'|'ddr';id:string}|null;
-export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=true,selection=null,onSelect,renderViewport}:{ddrs:D[];circuits:C[];points:P[];drop?:(id:string,type:string)=>void;cartouche?:Cartouche;detail?:boolean;selection?:Selection;onSelect?:(s:Selection)=>void;renderViewport?:(svg:ReactNode,w:number,h:number)=>ReactNode}){
+export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=true,selection=null,onSelect,onAjouter,renderViewport}:{ddrs:D[];circuits:C[];points:P[];drop?:(id:string,type:string)=>void;cartouche?:Cartouche;detail?:boolean;selection?:Selection;onSelect?:(s:Selection)=>void;onAjouter?:(circuitId:string)=>void;renderViewport?:(svg:ReactNode,w:number,h:number)=>ReactNode}){
  const layout=schemaLayout(ddrs,circuits);const stride=detail?150:120;const STEP=50;const x=(col:number)=>120+col*stride;
  const items=(id:string)=>points.filter(p=>p.circuit_id===id).sort((a,b)=>a.numero-b.numero);
  const wires=new Map(circuits.map(c=>[c.id,cablageCircuit(c.id,points)]));
@@ -21,7 +21,7 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
  const anomalies=circuits.flatMap(c=>(wires.get(c.id)?.anomalies||[]).map(a=>`${c.repere} : ${a}`));
  const nmax=Math.max(1,...circuits.map(c=>items(c.id).length));
  const plusLong=Math.max(0,...circuits.map(c=>trunc(c.nom,28).length));
- const top=230+nmax*STEP+Math.max(0,Math.ceil(plusLong*7.4-168));                       // repère vertical des disjoncteurs de circuit
+ const top=252+nmax*STEP+Math.max(0,Math.ceil(plusLong*7.4-168));                       // repère vertical des disjoncteurs de circuit
  const bus=(d:number)=>top+110+(maxDepth-d)*100;
  function depth(n:Node<D,C>):number{return Math.max(n.depth,...n.nodes.map(depth));}
  const maxDepth=Math.max(0,...layout.roots.map(depth));
@@ -35,8 +35,9 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
     <text x={xx-24} y={top+64} fontSize="15" fontWeight="bold">{c.repere}</text>
     <text transform={`translate(${xx+16} ${top+66}) rotate(-90)`}>{c.poles}P - {c.courbe}{c.calibre}A</text>
     <text transform={`translate(${xx-7} ${top+22}) rotate(-90)`} fontSize="10">{trunc(c.type_cable,8)||'Câble ?'} {c.nombre_conducteurs}x{virg(c.section)}</text>
-    <text transform={`translate(${xx-6} ${yLast-30}) rotate(-90)`} fontSize="13" fontWeight="bold">{trunc(c.nom,28)}</text>
+    <text transform={`translate(${xx-6} ${yLast-(onAjouter?54:30)}) rotate(-90)`} fontSize="13" fontWeight="bold">{trunc(c.nom,28)}</text>
    </g>
+   {onAjouter&&<g className="cursor-pointer print:hidden" role="button" aria-label={`Ajouter un élément au circuit ${c.repere}`} onClick={()=>onAjouter(c.id)}><circle cx={xx} cy={yLast-30} r="11" fill="white" stroke="#64748b" strokeWidth="1.4"/><path d={`M${xx-5} ${yLast-30}H${xx+5}M${xx} ${yLast-35}V${yLast-25}`} stroke="#334155" strokeWidth="1.8" strokeLinecap="round"/></g>}
    {ps.map((p,i)=>{const yy=first-i*STEP;return <g key={p.id} transform={`translate(${xx} ${yy})`} color={INK}>
     {chained(c.id,ps,i)?<path d={`M0 ${i===0?top-6-yy:STEP}V0`} stroke={INK} strokeWidth="1.6" fill="none"/>:<path d={`M0 ${i===0?top-6-yy:26}V-26`} stroke="#64748b" strokeDasharray="3 4" fill="none"/>}
     <GlypheRgie type={p.type_point} vertical/>
