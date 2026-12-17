@@ -8,6 +8,7 @@ import AvancementChantier from "./shared/AvancementChantier";
 
 const ICONES_OUTILS: Record<string, string> = {
   "Schéma unifilaire": "M13 2 4 14h7l-1 8 9-12h-7z",
+  "Planning": "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
   "Plan de position": "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
   "Coffrets électriques": "M4 3h16v18H4zM4 9h16M4 15h16M9 3v18",
   "Calculs électriques": "M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4",
@@ -578,6 +579,7 @@ export default function Home() {
                   ["Schéma unifilaire", "/unifilaire", "Schéma unifilaire"],
                   ["Plan de position", "/plan", "Plan de position"],
                   ["Dossier PDF et contrôles", "/dossier-rgie", "Contrôle RGIE"],
+                  ["Planifier une intervention", "/planning", "Planning"],
                   ["Photos", "/photos", "Photos"],
                   ["Points", "/points", "Points"],
                 ] as const).map(([libelle, chemin, icone]) => (
