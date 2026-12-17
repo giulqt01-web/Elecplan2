@@ -5,7 +5,7 @@ import {usePathname,useRouter} from 'next/navigation';
 import {supabase} from '@/lib/supabase';
 import {chantierHref} from '@/lib/chantier-context';
 const gestion=[['Tableau de bord','/'],['Clients','/clients'],['Chantiers','/?vue=chantiers'],['Devis','/devis'],['Mes prix','/prix'],['Factures','/factures'],['Suivi commercial','/commercial'],['Planning','/planning'],['Matériel','/materiel'],['Bibliothèque','/bibliotheque'],['Paramètres','/parametres'],['Administration','/administration'],['Portail (prototype)','/portail']];
-const technique=[['Coffrets électriques','/coffrets'],['Générateur de circuits','/generateur'],['Schéma unifilaire','/unifilaire'],['Plan de position','/plan'],['Dossier électrique (PDF)','/dossier-rgie']];
+const technique=[['1. Nouvelle installation','/generateur'],['2. Schéma unifilaire','/unifilaire'],['3. Plan de position','/plan'],['4. Coffret électrique','/coffrets'],['Dossier électrique (PDF)','/dossier-rgie']];
 export default function AppShell({children}:{children:ReactNode}){
  const path=usePathname(),router=useRouter();const [search,S]=useState(''),[collapsed,C]=useState(false),[nom,N]=useState(''),[error,E]=useState(''),[vue,V]=useState<'mobile'|'ordi'>('ordi'),[ouvert,O]=useState(false),[email,Em]=useState('');
  useEffect(()=>{void supabase.auth.getUser().then(r=>Em(r.data.user?.email||''))},[path]);
