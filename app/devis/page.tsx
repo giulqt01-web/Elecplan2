@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 type Client = {id:string;nom:string;prenom:string;entreprise:string};
 type Chantier = {id:string;nom:string;client_id:string};
@@ -14,16 +15,19 @@ const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const input='w-full rounded-lg border border-slate-300 bg-white px-3 py-2';
 const btn='rounded-lg bg-yellow-400 px-4 py-2 font-semibold text-slate-900 disabled:opacity-50';
 export default function DevisPage(){
+ const router=useRouter();
  const [clients,setClients]=useState<Client[]>([]),[chantiers,setChantiers]=useState<Chantier[]>([]),[devis,setDevis]=useState<Devis[]>([]);
  const [form,setForm]=useState(initial),[lines,setLines]=useState<Ligne[]>([blank()]),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [allLines,setAllLines]=useState<StoredLine[]>([]),[search,setSearch]=useState(''),[filter,setFilter]=useState('Tous');
  const [editing,setEditing]=useState<string|null>(null);
  const [nc,setNc]=useState<{nom:string;prenom:string;telephone:string;email:string}|null>(null);
  async function creerClient(){if(!nc||busy)return;setError('');if(!nc.nom.trim()){setError('Le nom du client est obligatoire.');return;}setBusy(true);try{const r=await supabase.from('clients').insert({nom:nc.nom.trim(),prenom:nc.prenom.trim()||null,telephone:nc.telephone.trim()||null,email:nc.email.trim()||null}).select('id,nom,prenom,entreprise').single();if(r.error)throw r.error;const nouveau=r.data as Client;setClients(c=>[...c,nouveau]);setForm(f=>({...f,client_id:nouveau.id,chantier_id:''}));setNc(null);}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- async function load(){const results=await Promise.all([supabase.from('clients').select('id,nom,prenom,entreprise').order('nom'),supabase.from('chantiers').select('id,nom,client_id'),supabase.from('devis').select('*').order('numero',{ascending:false}),supabase.from('devis_lignes').select('devis_id,designation,categorie,unite,quantite,prix_achat,prix_unitaire,tva')]); const e=results.find(r=>r.error)?.error;if(e){setError(e.message);return;}setClients(results[0].data as Client[]);setChantiers(results[1].data as Chantier[]);setDevis(results[2].data as Devis[]);setAllLines(results[3].data as StoredLine[]);}
+ async function load(){const results=await Promise.all([supabase.from('clients').select('id,nom,prenom,entreprise').order('nom'),supabase.from('chantiers').select('id,nom,client_id'),supabase.from('devis').select('*').order('numero',{ascending:false}),supabase.from('devis_lignes').select('devis_id,designation,categorie,unite,quantite,prix_achat,prix_unitaire,tva'),supabase.from('factures').select('id,devis_id')]); const e=results.find(r=>r.error)?.error;if(e){setError(e.message);return;}setClients(results[0].data as Client[]);setChantiers(results[1].data as Chantier[]);setDevis(results[2].data as Devis[]);setAllLines(results[3].data as StoredLine[]);setFacturesDevis(Object.fromEntries(((results[4].data||[]) as {id:string;devis_id:string|null}[]).filter(f=>f.devis_id).map(f=>[f.devis_id as string,f.id])));}
  useEffect(()=>{void load();},[]);
  const [prestations,setPrestations]=useState<Prestation[]>([]);
  const [suggLigne,setSuggLigne]=useState<number|null>(null);
+ const [facturesDevis,setFacturesDevis]=useState<Record<string,string>>({});
+ async function creerFacture(d:Devis){if(busy)return;setBusy(true);setError('');setMessage('');try{const r=await supabase.rpc('creer_facture_depuis_devis',{p_devis_id:d.id});if(r.error)throw r.error;router.push('/factures');}catch(e){setError((e as Error).message);setBusy(false);}}
  async function chargerPrestations(){const r=await supabase.from('prestations').select('id,designation,categorie,unite,prix_achat,prix_unitaire,tva').order('designation');if(!r.error)setPrestations((r.data||[]) as Prestation[]);}
  useEffect(()=>{void chargerPrestations();},[]);
  function ajouterPrestation(id:string){const p=prestations.find(x=>x.id===id);if(!p)return;const n:Ligne={designation:p.designation,categorie:p.categorie,unite:p.unite,quantite:1,prix_achat:p.prix_achat,prix_unitaire:Number(p.prix_unitaire),tva:Number(p.tva)};setLines(old=>old.length===1&&!old[0].designation.trim()?[n]:[...old,n]);}
@@ -46,7 +50,7 @@ export default function DevisPage(){
  const total=(d:Devis)=>{const ls=allLines.filter(l=>l.devis_id===d.id);const factor=1-Number(d.remise)/100;return round(round(ls.reduce((sum,l)=>sum+round(l.quantite*l.prix_unitaire),0)*factor)+ls.reduce((sum,l)=>sum+round(round(l.quantite*l.prix_unitaire)*factor*l.tva/100),0));};
  const visible=devis.filter(d=>(filter==='Tous'||d.statut===filter)&&[number(d),d.titre,clientName(d),chantiers.find(c=>c.id===d.chantier_id)?.nom||''].join(' ').toLowerCase().includes(search.toLowerCase()));
 
- async function downloadPdf(d:Devis){
+ async function downloadPdf(d:Devis,mode:'telecharger'|'envoyer'='telecharger'){
   setBusy(true);setError('');
   try{
    const {data:auth,error:authError}=await supabase.auth.getUser();
@@ -80,7 +84,18 @@ export default function DevisPage(){
    y+=6;const section=(label:string,value:unknown)=>{if(!value)return;ensure(15);pdf.setFont('helvetica','bold');pdf.text(label,15,y);y+=6;pdf.setFont('helvetica','normal');y=block([value],15,y,180)+5;};section('Remarques',d.notes);section('Paiement',[s.delai_paiement!=null?'Délai de paiement : '+s.delai_paiement+' jours':'',s.iban?'IBAN : '+s.iban:'',s.bic?'BIC : '+s.bic:''].filter(Boolean).join('\n'));section('Conditions générales de vente',s.conditions);
    ensure(38);pdf.setDrawColor(180);pdf.rect(15,y,85,30);pdf.rect(110,y,85,30);pdf.text('Signature de l’entreprise',19,y+6);pdf.text('Client - Bon pour accord',114,y+6);pdf.text('Date et signature :',114,y+12);
    const pages=pdf.getNumberOfPages();for(let i=1;i<=pages;i++){pdf.setPage(i);pdf.setFontSize(9);pdf.setTextColor(100);pdf.text(num+'  |  '+i+' / '+pages,195,287,{align:'right'});if(d.statut==='Brouillon')pdf.text('BROUILLON',15,287);}
-   pdf.save('Devis-'+num+'.pdf');
+   const nomFichier='Devis-'+num+'.pdf';
+   if(mode==='envoyer'){
+    const sujet=`Devis ${num} - ${d.titre}`;
+    const corps=`Bonjour,\n\nVeuillez trouver ci-joint le devis ${num} (${d.titre}).\n\nN’hésitez pas à me contacter pour toute question.\n\nCordialement,\n${s.nom_commercial||s.nom}`;
+    const fichier=new File([pdf.output('blob')],nomFichier,{type:'application/pdf'});
+    const nav=navigator as Navigator&{canShare?:(x:{files:File[]})=>boolean};
+    if(nav.canShare?.({files:[fichier]})&&typeof nav.share==='function'){try{await nav.share({files:[fichier],title:sujet,text:corps});return;}catch(e){if((e as Error).name==='AbortError')return;}}
+    pdf.save(nomFichier);
+    window.location.href=`mailto:${c.email||''}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps+'\n\n(Joignez le PDF téléchargé : '+nomFichier+')')}`;
+    setMessage('PDF téléchargé : joignez-le au mail qui vient de s’ouvrir.');return;
+   }
+   pdf.save(nomFichier);
   }catch(e){setError((e as Error).message||'Impossible de générer le PDF.');}finally{setBusy(false);}
  }
  async function status(d:Devis,s:string){setError('');const r=await supabase.from('devis').update({statut:s}).eq('id',d.id);if(r.error)setError(r.error.message);else await load();}
@@ -105,5 +120,5 @@ export default function DevisPage(){
    </div>;})}
  </div><button className="mt-3 rounded border px-3 py-2" onClick={()=>setLines([...lines,blank()])}>+ Ajouter une ligne</button><label className="mt-4 block">Remarques<textarea className={input} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label></fieldset><div className="ml-auto mt-4 max-w-xs space-y-2 rounded-lg bg-slate-50 p-4 text-right"><p>Total HT : {money(ht)}</p><p>HT après remise : {money(net)}</p><p>TVA : {money(taxes)}</p><p className="text-xl font-bold">TTC : {money(net+taxes)}</p></div><div className="mt-4 grid gap-3 md:grid-cols-3">{[['Coûts renseignés',money(cost)],['Marge brute estimée',money(net-cost)],['Taux de marque',net>0?((net-cost)/net*100).toFixed(2)+' %':'—']].map(([label,value])=><div key={label} className="rounded-lg border border-slate-200 p-4"><p className="text-sm text-slate-500">{label}</p><p className="text-xl font-bold">{value}</p></div>)}</div><p className="mt-2 text-xs text-slate-500">{incomplete?'Attention : certains coûts ne sont pas renseignés. ':''}Estimation hors charges et frais généraux non renseignés.</p><p className="my-3 text-xs text-slate-500">Vérifiez le régime TVA applicable avant émission.</p><div className="flex gap-3">{!readonly&&<button disabled={busy} className={btn} onClick={save}>Enregistrer</button>}<button disabled={busy} onClick={()=>setOpen(false)}>Fermer</button></div></section>}
  <div className="mb-4 flex flex-wrap gap-3"><input aria-label="Recherche" className={input+' max-w-md'} placeholder="Rechercher un devis, client ou chantier…" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filtrer par statut" className={input+' max-w-48'} value={filter} onChange={e=>setFilter(e.target.value)}>{['Tous','Brouillon','Envoyé','Accepté','Refusé'].map(x=><option key={x}>{x}</option>)}</select></div>
- <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr>{['Numéro','Titre','Client','Date','Total TTC','Statut','Actions'].map(h=><th className="p-3" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(d=><tr key={d.id} className="border-t border-slate-200"><td className="p-3">{d.date_devis.slice(0,4)}-{String(d.numero).padStart(3,'0')}</td><td>{d.titre}</td><td>{clientName(d)}</td><td>{d.date_devis}</td><td className="whitespace-nowrap font-semibold">{money(total(d))}</td><td><select disabled={busy||open} aria-label="Statut" value={d.statut} onChange={e=>void status(d,e.target.value)}>{['Brouillon','Envoyé','Accepté','Refusé'].map(s=><option key={s}>{s}</option>)}</select></td><td><button disabled={busy||open} className="text-blue-700" onClick={()=>void view(d)}>{d.statut==='Brouillon'?'Modifier':'Ouvrir'}</button><button disabled={busy||open} className="ml-3 text-blue-700" onClick={()=>void view(d,true)}>Dupliquer</button><button disabled={busy||open} className="ml-3 font-semibold text-blue-700" onClick={()=>void downloadPdf(d)}>PDF</button>{d.statut==='Brouillon'&&<button disabled={busy||open} className="ml-3 text-red-600" onClick={()=>void remove(d)}>Supprimer</button>}</td></tr>)}</tbody></table>{!visible.length&&<p className="p-5 text-center text-slate-500">Aucun devis enregistré.</p>}</section></main>;
+ <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr>{['Numéro','Titre','Client','Date','Total TTC','Statut','Actions'].map(h=><th className="p-3" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(d=><tr key={d.id} className="border-t border-slate-200"><td className="p-3">{d.date_devis.slice(0,4)}-{String(d.numero).padStart(3,'0')}</td><td>{d.titre}</td><td>{clientName(d)}</td><td>{d.date_devis}</td><td className="whitespace-nowrap font-semibold">{money(total(d))}</td><td><select disabled={busy||open} aria-label="Statut" value={d.statut} onChange={e=>void status(d,e.target.value)}>{['Brouillon','Envoyé','Accepté','Refusé'].map(s=><option key={s}>{s}</option>)}</select></td><td><button disabled={busy||open} className="text-blue-700" onClick={()=>void view(d)}>{d.statut==='Brouillon'?'Modifier':'Ouvrir'}</button><button disabled={busy||open} className="ml-3 text-blue-700" onClick={()=>void view(d,true)}>Dupliquer</button><button disabled={busy||open} className="ml-3 font-semibold text-blue-700" onClick={()=>void downloadPdf(d)}>PDF</button><button disabled={busy||open} className="ml-3 font-semibold text-blue-700" onClick={()=>void downloadPdf(d,'envoyer')}>Envoyer</button>{d.statut==='Accepté'&&(facturesDevis[d.id]?<button disabled={busy||open} className="ml-3 font-semibold text-green-700" onClick={()=>router.push('/factures')}>Voir la facture</button>:<button disabled={busy||open} className="ml-3 font-semibold text-green-700" onClick={()=>void creerFacture(d)}>Créer la facture</button>)}{d.statut==='Brouillon'&&<button disabled={busy||open} className="ml-3 text-red-600" onClick={()=>void remove(d)}>Supprimer</button>}</td></tr>)}</tbody></table>{!visible.length&&<p className="p-5 text-center text-slate-500">Aucun devis enregistré.</p>}</section></main>;
 }
