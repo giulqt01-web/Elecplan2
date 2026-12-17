@@ -88,6 +88,15 @@ export default function DevisPage(){
    if(mode==='envoyer'){
     const sujet=`Devis ${num} - ${d.titre}`;
     const corps=`Bonjour,\n\nVeuillez trouver ci-joint le devis ${num} (${d.titre}).\n\nN’hésitez pas à me contacter pour toute question.\n\nCordialement,\n${s.nom_commercial||s.nom}`;
+    if(c.email){
+     if(!window.confirm(`Envoyer le devis ${num} à ${c.email} ?`))return;
+     const {data:sess}=await supabase.auth.getSession();
+     const buf=new Uint8Array(pdf.output('arraybuffer') as ArrayBuffer);let bin='';for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode(...buf.subarray(i,i+0x8000));
+     const res=await fetch('/api/envoyer-devis',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${sess.session?.access_token||''}`},body:JSON.stringify({devisId:d.id,pdf:btoa(bin)})});
+     const rep=await res.json().catch(()=>({})) as {error?:string};
+     if(res.ok){setMessage(`Devis envoyé à ${c.email}.`);await load();return;}
+     if(res.status!==503)throw new Error(rep.error||'Envoi impossible.');
+    }
     const fichier=new File([pdf.output('blob')],nomFichier,{type:'application/pdf'});
     const nav=navigator as Navigator&{canShare?:(x:{files:File[]})=>boolean};
     if(nav.canShare?.({files:[fichier]})&&typeof nav.share==='function'){try{await nav.share({files:[fichier],title:sujet,text:corps});return;}catch(e){if((e as Error).name==='AbortError')return;}}
