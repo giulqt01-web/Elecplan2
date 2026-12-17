@@ -27,3 +27,5 @@ body { margin:0; background:var(--background); color:var(--foreground); font-fam
 .ep-vue-mobile .ep-pagehead{display:none}
 
 .ep-content{min-width:0;overflow-x:clip}
+
+.ep-wb-brand{text-decoration:none;color:inherit}
