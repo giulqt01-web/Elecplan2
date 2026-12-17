@@ -1,5 +1,7 @@
 "use client";
-import { CATALOGUE, TYPES_CATALOGUE, compter, nombreSocles, verifierContenu, planSynchro, type Composition, type PointC } from "@/lib/composition";
+import { compter, type Composition, type PointC } from "@/lib/composition";
+import { enregistrerContenu } from "@/lib/contenu-db";
+import ContenuCircuit from "../shared/ContenuCircuit";
 import { nextReference } from "@/lib/schema-layout";
 import { verifierCalibre, type ProfilRGIE, type EtatRGIE } from "@/lib/rgie";
 import { scopeChantiers, initialChantier } from "@/lib/chantier-context";
@@ -317,10 +319,7 @@ export default function CoffretsPage() {
     if (a.genre === "circuits" && contenuModifie && ptsExist) {
       try {
         const cid = a.id || nouveauId;
-        const plan = planSynchro(ptsExist, contenu, () => crypto.randomUUID());
-        if (plan.supprimer.length) { const r = await supabase.from("points_electriques").delete().in("id", plan.supprimer); if (r.error) throw r.error; }
-        for (const m of plan.maj) { const r = await supabase.from("points_electriques").update({ numero: m.numero, alimente_par: m.alimente_par }).eq("id", m.id); if (r.error) throw r.error; }
-        if (plan.inserer.length) { const r = await supabase.from("points_electriques").insert(plan.inserer.map(p => ({ id: p.id, circuit_id: cid, numero: p.numero, type_point: p.type_point, quantite: 1, nom: "", piece: "", emplacement: "", etage: "", notes: "", alimente_par: p.alimente_par }))); if (r.error) throw r.error; }
+        await enregistrerContenu(supabase, cid, ptsExist, contenu);
       } catch (err) { setBusy(false); setDetailErreur("Circuit enregistré, mais le contenu a échoué : " + (err as Error).message); setRevision(n => n + 1); return; }
     }
     setBusy(false);
@@ -595,12 +594,7 @@ export default function CoffretsPage() {
               <h3 className="font-bold">Contenu du circuit</h3>
               <p className="mb-2 text-xs text-slate-600">Indiquez ce qui est raccordé : le schéma unifilaire se crée tout seul, les points étant câblés dans l’ordre.</p>
               {ptsExist === null ? <p className="text-sm">Chargement…</p> : <>
-                {CATALOGUE.map(g => <div key={g.groupe} className="mb-2"><div className="text-xs font-semibold uppercase text-slate-500">{g.groupe}</div>
-                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">{g.types.map(t => <div key={t} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1 text-sm"><span>{t}</span>
-                    <span className="flex items-center gap-2"><button type="button" disabled={busy || !(contenu[t] > 0)} onClick={() => { setContenu(c => ({ ...c, [t]: Math.max(0, (c[t] || 0) - 1) })); setContenuModifie(true); }} className="h-7 w-7 rounded border bg-white disabled:opacity-30">−</button><b className="w-5 text-center">{contenu[t] || 0}</b><button type="button" disabled={busy || (contenu[t] || 0) >= 30} onClick={() => { setContenu(c => ({ ...c, [t]: (c[t] || 0) + 1 })); setContenuModifie(true); }} className="h-7 w-7 rounded border bg-white">+</button></span></div>)}</div></div>)}
-                {Object.keys(contenu).filter(t => contenu[t] > 0 && !TYPES_CATALOGUE.includes(t)).length > 0 && <p className="text-xs text-slate-600">Autres points déjà présents (gérés dans « Schéma unifilaire ») : {Object.keys(contenu).filter(t => contenu[t] > 0 && !TYPES_CATALOGUE.includes(t)).map(t => `${contenu[t]} × ${t}`).join(", ")}</p>}
-                <p className="text-sm">Total : {Object.values(contenu).reduce((x: number, y: number) => x + y, 0)} point(s) · {nombreSocles(contenu)} socle(s) de prise</p>
-                {verifierContenu(edition.type_circuit || "", contenu).map(w => <p key={w} className="mt-1 text-sm text-amber-800">⚠ {w}</p>)}
+                <ContenuCircuit valeur={contenu} typeCircuit={edition.type_circuit || ""} desactive={busy} onChange={c => { setContenu(c); setContenuModifie(true); }} />
               </>}
             </div>}
             <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">RGIE : conformité non validée. Vérifier le dimensionnement, le réseau, la protection différentielle et les caractéristiques du fabricant. {edition.genre === "circuits" && !edition.differentiel_id && "Différentiel non renseigné."}</div>
