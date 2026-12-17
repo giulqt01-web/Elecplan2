@@ -83,7 +83,7 @@ function AssistantRGIE({ appareils }: { appareils: Appareil[] }) {
     <h3 className="text-xl font-bold">Assistant RGIE belge — V0.6</h3>
     <p className="mt-2 text-sm text-slate-600">Précontrôle partiel du coffret. Aucun verdict de conformité de l’installation.</p>
     <label className="mt-4 block text-sm font-medium">Profil réglementaire<select className="mt-2 block w-full rounded border border-slate-300 p-2" value={profil} onChange={e => setProfil(e.target.value as ProfilRGIE)}><option value="inconnu">À déterminer / autre installation</option><option value="neuf">Installation domestique neuve — référentiel actuel</option><option value="existant">Installation existante / dérogations à examiner</option></select></label>
-    <div className="my-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">{([ ["ok", "Critères satisfaits"], ["alerte", "Anomalies"], ["incomplet", "Informations manquantes"], ["manuel", "Contrôles manuels"] ] as const).map(([etat, label]) => <div key={etat} className="rounded bg-slate-100 p-3"><strong className="block text-xl">{resultats.filter(r=>r.etat===etat).length}</strong>{label}</div>)}</div>
+    <div className="my-4 grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-2 text-sm">{([ ["ok", "Critères satisfaits"], ["alerte", "Anomalies"], ["incomplet", "Informations manquantes"], ["manuel", "Contrôles manuels"] ] as const).map(([etat, label]) => <div key={etat} className="rounded bg-slate-100 p-3"><strong className="block text-xl">{resultats.filter(r=>r.etat===etat).length}</strong>{label}</div>)}</div>
     {resultats.map((r,i)=><div key={i} className="mb-2 rounded border p-3 text-sm"><strong className={r.etat==="ok"?"text-green-700":r.etat==="alerte"?"text-red-700":"text-amber-800"}>{r.etat==="ok"?"OK partiel":r.etat==="alerte"?"Anomalie":r.etat==="manuel"?"Contrôle manuel":"À vérifier"} — {r.titre}</strong><p className="mt-1 text-slate-600">{r.detail}</p></div>)}
     <a className="text-sm text-blue-700 underline" target="_blank" rel="noreferrer" href="https://economie.fgov.be/sites/default/files/Files/Publications/files/RGIE-Annexe-Livre-1-Installations-a-basse-tenstion-et-a-tres-basse-tension-2026.pdf">SPF Économie — RGIE Livre 1</a>
   </section>;
@@ -341,25 +341,9 @@ export default function CoffretsPage() {
     "w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
+    <div className="text-slate-900">
 
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-[#111e31] px-6 py-5 text-white">
-        <div>
-          <h1 className="text-2xl font-bold">
-            ⚡ Elec<span className="text-yellow-400">Plan</span>
-          </h1>
-          <p className="text-sm text-slate-400">
-            Coffrets électriques
-          </p>
-        </div>
-
-        <button
-          onClick={() => router.push("/")}
-          className="rounded-lg border border-slate-500 px-4 py-2 hover:bg-slate-700"
-        >
-          ← Tableau de bord
-        </button>
-      </header>
+      
 
       <main className="mx-auto max-w-7xl p-6">
 
@@ -457,7 +441,7 @@ export default function CoffretsPage() {
         ) : coffret ? (
           <>
 
-            <div className="mb-3 flex gap-2"><button disabled={busy||pret!==coffretId} onClick={modifierCoffret} className="rounded border p-2">Modifier le coffret</button><button disabled={busy||pret!==coffretId} onClick={supprimerCoffret} className="rounded border p-2 text-red-700">Supprimer le coffret</button></div><div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div className="mb-3 flex gap-2"><button disabled={busy||pret!==coffretId} onClick={modifierCoffret} className="rounded border p-2">Modifier le coffret</button><button disabled={busy||pret!==coffretId} onClick={supprimerCoffret} className="rounded border p-2 text-red-700">Supprimer le coffret</button></div><div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4 md:grid-cols-4">
 
               {[
                 ["Rangées", coffret.nombre_rangees],
@@ -578,14 +562,14 @@ export default function CoffretsPage() {
             <h2 className="text-xl font-bold">{edition.id ? "Modifier" : "Ajouter"} une protection</h2>
             <label className="block">Appareil<select className={inputStyle} disabled={!!edition.id || busy} value={edition.genre} onChange={e => modifier(e.target.value === "circuits" ? {genre:"circuits", calibre:20, nom:"", repere:nextReference(visibles.filter(b=>b.genre==="circuits").map(b=>b.repere||"")), courbe:"C", section:2.5, type_circuit:"Prises", type_cable:"XVB"} : {genre:"differentiels", calibre:40, nom:"", sensibilite:300, type:"A"})}><option value="differentiels">Différentiel</option><option value="circuits">Disjoncteur</option></select></label>
             <label className="block">Nom<input required className={inputStyle} value={edition.nom} onChange={e=>modifier({nom:e.target.value})}/></label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label>Calibre (A)<input required type="number" min="1" max="125" className={inputStyle} value={edition.calibre} onChange={e=>modifier({calibre:Number(e.target.value)})}/></label>
               <label>Pôles<select className={inputStyle} value={edition.poles} onChange={e=>modifier({poles:Number(e.target.value)})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
               <label>Largeur (modules)<input required type="number" min="1" className={inputStyle} value={edition.largeur_modules} onChange={e=>modifier({largeur_modules:Number(e.target.value)})}/></label>
               <label>Position globale<input required type="number" min="1" className={inputStyle} value={edition.position} onChange={e=>modifier({position:Number(e.target.value)})}/></label>
             </div>
-            {edition.genre === "differentiels" ? <div className="grid grid-cols-2 gap-3"><label>Sensibilité (mA)<select className={inputStyle} value={edition.sensibilite} onChange={e=>modifier({sensibilite:Number(e.target.value)})}>{[10,30,100,300].map(n=><option key={n}>{n}</option>)}</select></label><label>Type<select className={inputStyle} value={edition.type} onChange={e=>modifier({type:e.target.value})}>{["A","F","B"].map(n=><option key={n}>{n}</option>)}</select></label></div> : <>
-              <div className="grid grid-cols-2 gap-3"><label>Repère<input required className={inputStyle} value={edition.repere || ""} onChange={e=>modifier({repere:e.target.value})}/></label><label>Courbe<select className={inputStyle} value={edition.courbe} onChange={e=>modifier({courbe:e.target.value})}>{["B","C","D"].map(n=><option key={n}>{n}</option>)}</select></label><label>Section (mm²)<input required type="number" min="0.5" step="0.5" className={inputStyle} value={edition.section ?? ""} onChange={e=>modifier({section:Number(e.target.value)})}/></label><label>Type de circuit<select className={inputStyle} value={edition.type_circuit} onChange={e=>modifier({type_circuit:e.target.value})}>{["Prises","Éclairage","Mixte","Spécialisé"].map(n=><option key={n}>{n}</option>)}</select></label></div>
+            {edition.genre === "differentiels" ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Sensibilité (mA)<select className={inputStyle} value={edition.sensibilite} onChange={e=>modifier({sensibilite:Number(e.target.value)})}>{[10,30,100,300].map(n=><option key={n}>{n}</option>)}</select></label><label>Type<select className={inputStyle} value={edition.type} onChange={e=>modifier({type:e.target.value})}>{["A","F","B"].map(n=><option key={n}>{n}</option>)}</select></label></div> : <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Repère<input required className={inputStyle} value={edition.repere || ""} onChange={e=>modifier({repere:e.target.value})}/></label><label>Courbe<select className={inputStyle} value={edition.courbe} onChange={e=>modifier({courbe:e.target.value})}>{["B","C","D"].map(n=><option key={n}>{n}</option>)}</select></label><label>Section (mm²)<input required type="number" min="0.5" step="0.5" className={inputStyle} value={edition.section ?? ""} onChange={e=>modifier({section:Number(e.target.value)})}/></label><label>Type de circuit<select className={inputStyle} value={edition.type_circuit} onChange={e=>modifier({type_circuit:e.target.value})}>{["Prises","Éclairage","Mixte","Spécialisé"].map(n=><option key={n}>{n}</option>)}</select></label></div>
               <label className="block">Type de câble<input className={inputStyle} value={edition.type_cable || ""} onChange={e=>modifier({type_cable:e.target.value})}/></label>
               <label className="block">Différentiel associé<select className={inputStyle} value={edition.differentiel_id || ""} onChange={e=>modifier({differentiel_id:e.target.value || null})}><option value="">Non renseigné</option>{visibles.filter(a=>a.genre==="differentiels").map(a=><option key={a.id} value={a.id}>{a.nom} — {a.sensibilite} mA</option>)}</select></label>
             </>}
@@ -666,7 +650,7 @@ export default function CoffretsPage() {
                 </select>
               </label>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                 <label>
                   <span className="mb-2 block font-medium">

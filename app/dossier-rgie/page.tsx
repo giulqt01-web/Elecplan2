@@ -97,7 +97,7 @@ export default function DossierRgie() {
   const th = "border border-slate-400 bg-slate-100 px-2 py-1 text-left";
   const td = "border border-slate-300 px-2 py-1 align-top";
 
-  return <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
+  return <div className="text-slate-900 print:bg-white">
     <style>{`@page { size: A4 landscape; margin: 10mm; } @media print { .ep-auto-schema{min-width:0 !important;width:100% !important;height:auto !important;max-height:182mm} .dos-page{break-after:page} .dos-page:last-child{break-after:auto} table{break-inside:auto} tr{break-inside:avoid} }`}</style>
     <div className="print:hidden flex flex-wrap items-center gap-3 bg-slate-900 p-4 text-white">
       <b>Dossier électrique</b>

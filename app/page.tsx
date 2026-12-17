@@ -399,7 +399,7 @@ export default function Home() {
 
           {active === "Tableau de bord" && !selected && (
             <>
-              <div className="mb-6 grid grid-cols-4 gap-2 md:gap-4">
+              <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-4">
                 {stats.map((stat) => (
                   <button
                     type="button"

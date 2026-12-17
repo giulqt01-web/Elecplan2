@@ -10,7 +10,7 @@ export default function AppShell({children}:{children:ReactNode}){
  const path=usePathname(),router=useRouter();const [search,S]=useState(''),[collapsed,C]=useState(false),[nom,N]=useState(''),[error,E]=useState(''),[vue,V]=useState<'mobile'|'ordi'>('ordi'),[ouvert,O]=useState(false),[email,Em]=useState('');
  useEffect(()=>{void supabase.auth.getUser().then(r=>Em(r.data.user?.email||''))},[path]);
  useEffect(()=>{O(false)},[path,search]);
- useEffect(()=>{let v:string|null=null;try{v=localStorage.getItem('ep-vue')}catch{}V(v==='mobile'||v==='ordi'?v:(window.innerWidth<761?'mobile':'ordi'))},[]);
+ useEffect(()=>{let v:string|null=null;try{v=localStorage.getItem('ep-vue')}catch{}V(v==='mobile'||v==='ordi'?v:(window.innerWidth<1024?'mobile':'ordi'))},[]);
  useEffect(()=>{const m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content',vue==='ordi'?'width=1280':'width=device-width, initial-scale=1')},[vue]);
  const changerVue=()=>{const n=vue==='mobile'?'ordi':'mobile';V(n);try{localStorage.setItem('ep-vue',n)}catch{}};
  useEffect(()=>{const sync=()=>S(window.location.search);sync();window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[path]);

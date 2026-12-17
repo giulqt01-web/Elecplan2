@@ -158,7 +158,7 @@ export default function GenerateurPage() {
     </details>
     <section className="bg-white rounded-xl p-4">
       <h2 className="font-bold mb-2">Pièces</h2>
-      {pieces.map((p, i) => <div key={i} className="grid grid-cols-6 gap-2 items-end mb-2">
+      {pieces.map((p, i) => <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end mb-2">
         <label className="col-span-2">Nom<input className="block w-full border rounded p-2" value={p.nom} onChange={e => maj(i, { nom: e.target.value })} /></label>
         <label>Type<select className="block w-full border rounded p-2" value={p.type} onChange={e => maj(i, { type: e.target.value as TypePiece })}>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label>Prises<input type="number" min={0} max={100} className="block w-full border rounded p-2" value={p.prises} onChange={e => maj(i, { prises: Number(e.target.value) })} /></label>
@@ -166,7 +166,7 @@ export default function GenerateurPage() {
         <button type="button" className="border rounded p-2" onClick={() => { setApercu(null); setPieces(x => x.filter((_, k) => k !== i)); }}>Retirer</button>
       </div>)}
       <h2 className="font-bold mt-5 mb-1">Circuits dédiés <span className="text-xs font-normal text-slate-500">(four, lave-linge, cuisinière…)</span></h2>
-      {dedies.map((d, i) => <div key={i} className="grid grid-cols-6 gap-2 items-end mb-2">
+      {dedies.map((d, i) => <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end mb-2">
         <label className="col-span-2">Appareil<input className="block w-full border rounded p-2" value={d.nom} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, nom: e.target.value } : y)); }} /></label>
         <label>Calibre (A)<select className="block w-full border rounded p-2" value={d.calibre} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, calibre: Number(e.target.value) } : y)); }}>{CALIBRES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
         <label>Section (mm²)<select className="block w-full border rounded p-2" value={d.section} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, section: Number(e.target.value) } : y)); }}>{SECTIONS.map(c => <option key={c} value={c}>{String(c).replace(".", ",")}</option>)}</select></label>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
-:root { --background:#f1f5f9; --foreground:#172033; }
+:root { --background:#f8fafc; --foreground:#0f172a; }
 @theme inline { --color-background:var(--background); --color-foreground:var(--foreground); }
-body { margin:0; background:var(--background); color:var(--foreground); font-family:Arial,Helvetica,sans-serif; }
+body { margin:0; background:var(--background); color:var(--foreground); font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
 .ep-shell { display:flex; min-height:100vh; align-items:flex-start; }
 .ep-sidebar { position:sticky; top:0; height:100vh; overflow:auto; width:248px; flex-shrink:0; background:#101e32; color:#e2e8f0; padding:20px 14px; }
 .ep-brand { font-size:24px; font-weight:800; margin:0 8px 20px; color:white; }.ep-brand span {color:#ffc107}.ep-brand small {font-size:10px;color:#ffc107;}
@@ -29,3 +29,53 @@ body { margin:0; background:var(--background); color:var(--foreground); font-fam
 .ep-content{min-width:0;overflow-x:clip}
 
 .ep-wb-brand{text-decoration:none;color:inherit}
+
+
+/* ===== Style sobre et épuré (commun à toutes les pages) ===== */
+@layer base {
+  h1,h2,h3 { letter-spacing:-.01em; }
+  input,select,textarea { font:inherit; color:inherit; }
+}
+@media screen {
+  .ep-sidebar { background:#0f172a; padding:18px 12px; }
+  .ep-sidebar a,.ep-disabled { border-radius:10px; color:#cbd5e1; transition:background .15s,color .15s; }
+  .ep-sidebar a:hover { background:rgba(255,255,255,.07); color:#fff; }
+  .ep-sidebar a.ep-active,.ep-active { background:rgba(250,204,21,.13); color:#facc15; }
+  .ep-sidebar h2 { color:#64748b; letter-spacing:.12em; font-weight:600; }
+  .ep-toggle { border-color:#334155; color:#cbd5e1; background:transparent; }
+  .ep-toggle:hover { background:rgba(255,255,255,.06); }
+  .ep-workbar { background:#fff; border-bottom:1px solid #e2e8f0; }
+  .ep-workbar .ep-ico { border-color:#e2e8f0; border-radius:10px; }
+  /* cartes : bordure fine, ombre quasi nulle */
+  .shadow-sm,.shadow,.shadow-md { box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .border-slate-200 { border-color:#e2e8f0; }
+  .bg-slate-100 { background-color:#f1f5f9; }
+  /* champs et boutons homogènes */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea { border-radius:10px; }
+  input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus { outline:2px solid #93c5fd; outline-offset:0; border-color:#3b82f6; }
+  button,[role=button],a { -webkit-tap-highlight-color:transparent; }
+  button:not(:disabled) { cursor:pointer; }
+  button:focus-visible,a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+  .bg-yellow-400 { background-color:#facc15; border-radius:10px; font-weight:600; transition:background .15s,transform .05s; }
+  .bg-yellow-400:hover:not(:disabled) { background-color:#eab308; }
+  .bg-yellow-400:active:not(:disabled) { transform:scale(.98); }
+  .bg-slate-900 { background-color:#0f172a; }
+  .font-bold { font-weight:650; }
+}
+/* tactile : zones de toucher confortables, pas de zoom automatique d'iOS dans les champs */
+@media (pointer:coarse) {
+  input,select,textarea { font-size:16px; }
+  main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),main select { min-height:44px; }
+  main button:not(.symbol):not(.ep-keep):not([class*="underline"]):not([class*="text-red"]):not([class*="text-blue"]) { min-height:40px; }
+  main input[type=checkbox],main input[type=radio] { width:20px; height:20px; }
+}
+/* téléphone */
+@media (max-width:640px) {
+  main { padding-left:12px !important; padding-right:12px !important; }
+  h1.text-3xl,h2.text-3xl { font-size:1.5rem; line-height:2rem; }
+  main table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+}
+/* tablette */
+@media (min-width:641px) and (max-width:1023px) {
+  main table { display:block; max-width:100%; overflow-x:auto; }
+}
