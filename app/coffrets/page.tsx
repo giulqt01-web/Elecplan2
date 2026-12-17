@@ -38,6 +38,7 @@ type Appareil = Protection & { genre: "differentiels" | "circuits" };
 
 function AssistantRGIE({ appareils }: { appareils: Appareil[] }) {
   const [profil, setProfil] = useState<ProfilRGIE>("inconnu");
+  const [ouvert, setOuvert] = useState(false);
   type Etat = EtatRGIE;
   const resultats: { titre: string; detail: string; etat: Etat }[] = [];
   const add = (titre: string, detail: string, etat: Etat) => resultats.push({ titre, detail, etat });
@@ -80,12 +81,14 @@ function AssistantRGIE({ appareils }: { appareils: Appareil[] }) {
   }
   add("Vérifications complémentaires", "Terre, mesures, pouvoir de coupure, calibre amont, points de prises, circuits spécialisés et dérogations non évalués.", "manuel");
   return <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <h3 className="text-xl font-bold">Assistant RGIE belge — V0.6</h3>
+    <button type="button" onClick={() => setOuvert(o => !o)} aria-expanded={ouvert} className="flex w-full items-center justify-between gap-3 text-left"><h3 className="text-lg font-bold">Vérification RGIE du coffret</h3><span className="text-sm text-slate-600">{ouvert ? "▲" : "▼"}</span></button>
+    {ouvert && <>
     <p className="mt-2 text-sm text-slate-600">Précontrôle partiel du coffret. Aucun verdict de conformité de l’installation.</p>
     <label className="mt-4 block text-sm font-medium">Profil réglementaire<select className="mt-2 block w-full rounded border border-slate-300 p-2" value={profil} onChange={e => setProfil(e.target.value as ProfilRGIE)}><option value="inconnu">À déterminer / autre installation</option><option value="neuf">Installation domestique neuve — référentiel actuel</option><option value="existant">Installation existante / dérogations à examiner</option></select></label>
-    <div className="my-4 grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-2 text-sm">{([ ["ok", "Critères satisfaits"], ["alerte", "Anomalies"], ["incomplet", "Informations manquantes"], ["manuel", "Contrôles manuels"] ] as const).map(([etat, label]) => <div key={etat} className="rounded bg-slate-100 p-3"><strong className="block text-xl">{resultats.filter(r=>r.etat===etat).length}</strong>{label}</div>)}</div>
+    <div className="my-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">{([ ["ok", "Critères satisfaits"], ["alerte", "Anomalies"], ["incomplet", "Informations manquantes"], ["manuel", "Contrôles manuels"] ] as const).map(([etat, label]) => <div key={etat} className="rounded bg-slate-100 p-3"><strong className="block text-xl">{resultats.filter(r=>r.etat===etat).length}</strong>{label}</div>)}</div>
     {resultats.map((r,i)=><div key={i} className="mb-2 rounded border p-3 text-sm"><strong className={r.etat==="ok"?"text-green-700":r.etat==="alerte"?"text-red-700":"text-amber-800"}>{r.etat==="ok"?"OK partiel":r.etat==="alerte"?"Anomalie":r.etat==="manuel"?"Contrôle manuel":"À vérifier"} — {r.titre}</strong><p className="mt-1 text-slate-600">{r.detail}</p></div>)}
     <a className="text-sm text-blue-700 underline" target="_blank" rel="noreferrer" href="https://economie.fgov.be/sites/default/files/Files/Publications/files/RGIE-Annexe-Livre-1-Installations-a-basse-tenstion-et-a-tres-basse-tension-2026.pdf">SPF Économie — RGIE Livre 1</a>
+    </>}
   </section>;
 }
 
