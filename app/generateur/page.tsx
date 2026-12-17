@@ -44,6 +44,7 @@ export default function GenerateurPage() {
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get("q"); if (q) setIaTexte(q.slice(0, 1500)); }, []);
   useEffect(() => { void (async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.href = "/login"; return; }

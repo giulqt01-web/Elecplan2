@@ -41,6 +41,7 @@ export default function UnifilairePage() {
   const [compact, setCompact] = useState(true);
   const [revision, setRevision] = useState(0);
   const dernierCoffret = useRef("");
+  const [texteIA, setTexteIA] = useState("");
   const [adding,setAdding]=useState(false);
   const [ouvertC,setOuvertC]=useState<string|null>(null);
   const [brouillon,setBrouillon]=useState<Composition>({});
@@ -135,6 +136,9 @@ export default function UnifilairePage() {
         <div className="my-4 rounded border border-slate-300 p-3 text-sm" style={{breakInside:"avoid"}}><b>Contrôle des données encodées (hors RGIE)</b><p>{diagnostic.differentiels} différentiels · {diagnostic.circuits} circuits · {diagnostic.fiches} fiches de points</p>{diagnostic.warnings.length ? <ul className="list-disc pl-5 text-amber-900">{diagnostic.warnings.map(w=><li key={w}>{w}</li>)}</ul> : <p>Aucune anomalie détectée par ces contrôles de données. Ne vaut pas validation électrique.</p>}</div>
         <ControlesRgie entree={{ddrs,circuits,points}}/>
         <Atelier coffretId={coffret} onChanged={()=>setRevision(v=>v+1)} ddrs={ddrs} circuits={circuits} points={points} drop={(id,type)=>void ajouterPoints(id,type,1)} detail={!compact} cartouche={{adresse:[projet?.nom,projet?.adresse].filter(Boolean).join(" — "),installateur,alimentation:tableau?.alimentation||projet?.alimentation||undefined}}/>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 print:hidden"><p className="mb-1 text-sm font-semibold text-slate-700">Décrire l’installation en une phrase</p>
+          <textarea className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm" rows={2} maxLength={1500} value={texteIA} onChange={e=>setTexteIA(e.target.value)} placeholder="Ex. Maison de 3 chambres, cuisine équipée, four et lave-linge, une pièce de bureau…"/>
+          <div className="mt-2 flex flex-wrap items-center gap-2"><button type="button" disabled={!chantier||!texteIA.trim()} className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-semibold disabled:opacity-50" onClick={()=>{window.location.href=chantierHref("/generateur",chantier)+"&q="+encodeURIComponent(texteIA.trim());}}>✨ Préparer avec l’IA →</button><span className="text-xs text-slate-500">Ouvre le Générateur avec ton texte : tu vérifies l’aperçu avant tout enregistrement (coffret vide uniquement).</span></div></div>
         {liaisons.length>0&&<div className="mt-3 text-xs"><b>Associations déclarées (non tracées)</b>{liaisons.map(l=>{const ref=(id:string)=>{const p=points.find(p=>p.id===id);return p?pointReference(circuits.find(c=>c.id===p.circuit_id)?.repere,p.numero):"Autre coffret";};return <p key={l.id}>{ref(l.commande_id)} → {ref(l.recepteur_id)} · {l.type_liaison}</p>;})}</div>}
         {!ddrs.length && !circuits.length && <p>Ce coffret est vide.</p>}
         <div className="mt-6 border border-slate-700 p-3 text-sm" style={{breakInside:"avoid"}}><b>ELECPLAN — SCHÉMA DE TRAVAIL</b><div>Chantier : {projet?.nom} · Coffret : {nomCoffret(tableau?.nom||"")}</div><div>Adresse : {projet?.adresse}</div><div>Simplicité 06 · Format {format} {orientation==="landscape"?"paysage":"portrait"} · Date : {new Date().toLocaleDateString("fr-BE")}</div><div>Auteur / installateur : {installateur || "à compléter"}</div></div>
