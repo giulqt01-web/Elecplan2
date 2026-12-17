@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {GlypheRgie} from '../shared/SymboleRgie';
 import {schemaLayout, type Node, type Protection, type Depart} from '@/lib/schema-layout';
 import {cablageCircuit} from '@/lib/installation-model';
+import {symboleRgie} from '@/lib/rgie-symbols';
 type D=Protection & {nom:string;calibre:number;sensibilite:number;poles:number;type:string};
 type C=Depart & {repere:string;nom:string;calibre:number;poles:number;courbe:string;type_cable:string;section:number;nombre_conducteurs:number};
 type P={id:string;circuit_id:string;numero:number;type_point:string;quantite:number;alimente_par?:string|null};
@@ -40,7 +41,7 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
     {chained(c.id,ps,i)?<path d={`M0 ${i===0?top-6-yy:STEP}V0`} stroke={INK} strokeWidth="1.6" fill="none"/>:<path d={`M0 ${i===0?top-6-yy:26}V-26`} stroke="#64748b" strokeDasharray="3 4" fill="none"/>}
     <GlypheRgie type={p.type_point} vertical/>
     <text x={-17} y={4} textAnchor="end" fontSize="11" fill={INK}>{p.numero}</text>
-    {detail&&<><text x={17} y={-2} fontSize="11" fontWeight="bold" fill={INK}>{c.repere}{p.numero}</text><text x={17} y={11} fontSize="9" fill="#475569">{trunc(p.type_point,18)}{p.quantite>1?` ×${p.quantite}`:''}</text></>}
+    {detail&&<><text x={17+(symboleRgie(p.type_point).count-1)*16} y={-2} fontSize="11" fontWeight="bold" fill={INK}>{c.repere}{p.numero}</text><text x={17+(symboleRgie(p.type_point).count-1)*16} y={11} fontSize="9" fill="#475569">{trunc(p.type_point,18)}{p.quantite>1?` ×${p.quantite}`:''}</text></>}
    </g>})}
   </g>;}
  function branch(n:Node<D,C>,parentY?:number){
