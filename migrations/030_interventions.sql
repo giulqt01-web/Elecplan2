@@ -19,3 +19,7 @@ CREATE POLICY ep_interventions_insert ON public.interventions FOR INSERT TO auth
 CREATE POLICY ep_interventions_update ON public.interventions FOR UPDATE TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()) AND (chantier_id IS NULL OR EXISTS (SELECT 1 FROM public.chantiers c WHERE c.id = chantier_id AND c.user_id = (select auth.uid()))));
 CREATE POLICY ep_interventions_delete ON public.interventions FOR DELETE TO authenticated USING (user_id = (select auth.uid()));
 COMMIT;
+
+-- Droits d’accès (sans eux, "permission denied" malgré les règles RLS)
+REVOKE ALL ON public.interventions FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.interventions TO authenticated;

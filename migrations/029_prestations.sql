@@ -18,3 +18,7 @@ CREATE POLICY prestations_insert ON public.prestations FOR INSERT TO authenticat
 CREATE POLICY prestations_update ON public.prestations FOR UPDATE TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
 CREATE POLICY prestations_delete ON public.prestations FOR DELETE TO authenticated USING (user_id = (select auth.uid()));
 COMMIT;
+
+-- Droits d’accès
+REVOKE ALL ON public.prestations FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prestations TO authenticated;
