@@ -5,6 +5,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
+const ICONES_OUTILS: Record<string, string> = {
+  "Schéma unifilaire": "M13 2 4 14h7l-1 8 9-12h-7z",
+  "Plan de position": "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
+  "Coffrets électriques": "M4 3h16v18H4zM4 9h16M4 15h16M9 3v18",
+  "Calculs électriques": "M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4",
+  "Contrôle RGIE": "M12 3 4 6v6c0 5 3.5 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4",
+  "Devis": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6",
+};
 const tools = [
   { icon: "⚡", name: "Schéma unifilaire", description: "Créez vos schémas électriques." },
   { icon: "⌂", name: "Plan de position", description: "Dessinez vos installations." },
@@ -321,7 +329,7 @@ export default function Home() {
 
       <main className="min-w-0 flex-1">
 
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4">
+        <header className="ep-pagehead flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4">
           <p className="text-sm text-slate-500">
             ElecPlan / {active}
           </p>
@@ -338,22 +346,36 @@ export default function Home() {
 
         <div className="mx-auto max-w-7xl p-5 md:p-8">
 
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-3xl font-bold">
+              <h2 className="text-2xl font-bold md:text-3xl">
                 {selected ? selected.nom : active}
               </h2>
-              <p className="mt-2 text-slate-500">
+              <p className="mt-1 hidden text-slate-500 md:block">
                 Gérez vos installations électriques simplement.
               </p>
             </div>
 
-            <button
-              onClick={nouveauChantier}
-              className="rounded-xl bg-yellow-400 px-5 py-3 font-semibold shadow-sm hover:bg-yellow-500"
-            >
-              + Nouveau chantier
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={nouveauChantier}
+                className="rounded-lg bg-yellow-400 px-4 py-2.5 text-sm font-semibold shadow-sm hover:bg-yellow-500"
+              >
+                + Chantier
+              </button>
+              <button
+                onClick={() => router.push("/devis?nouveau=1")}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:border-slate-400"
+              >
+                + Devis
+              </button>
+              <button
+                onClick={() => router.push("/clients")}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:border-slate-400"
+              >
+                + Client
+              </button>
+            </div>
           </div>
 
           {erreurClients && !modal && <p role="alert" className="mb-4 text-red-700">Chargement des clients : {erreurClients}</p>}
@@ -373,47 +395,42 @@ export default function Home() {
 
           {active === "Tableau de bord" && !selected && (
             <>
-              <div className="mb-10 grid grid-cols-2 gap-4 xl:grid-cols-4">
+              <div className="mb-6 grid grid-cols-4 gap-2 md:gap-4">
                 {stats.map((stat) => (
                   <button
                     type="button"
                     key={stat.label}
                     onClick={() => { if (stat.label === "Clients") router.push("/clients"); else { window.history.pushState(null, "", "/?vue=chantiers"); setActive("Mes chantiers"); setSelected(null); } }}
-                    className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"
+                    className="rounded-xl border border-slate-200 bg-white px-2 py-3 text-center shadow-sm transition hover:border-blue-400 md:p-4"
                   >
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-2xl text-blue-900">
-                      {stat.icon}
-                    </div>
-                    <p className="text-3xl font-bold">
+                    <p className="text-2xl font-bold leading-none md:text-3xl">
                       {stat.value}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {stat.label}
+                    <p className="mt-1.5 text-[11px] leading-tight text-slate-500 md:text-sm">
+                      {stat.label === "Dossiers terminés" ? "Terminés" : stat.label}
                     </p>
                   </button>
                 ))}
               </div>
 
-              <h3 className="mb-5 text-xl font-bold">
+              <h3 className="mb-3 text-lg font-bold">
                 Outils électriques
               </h3>
 
-              <div className="mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 {tools.map((tool) => (
                   <button
                     key={tool.name}
                     onClick={() => naviguer(tool.name)}
-                    className="rounded-xl border border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"
+                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-blue-400 hover:shadow-md"
                   >
-                    <div className="mb-4 text-3xl text-blue-900">
-                      {tool.icon}
-                    </div>
-                    <h4 className="text-lg font-semibold">
-                      {tool.name}
-                    </h4>
-                    <p className="mt-2 text-sm text-slate-500">
-                      {tool.description}
-                    </p>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#101e32] text-yellow-400">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONES_OUTILS[tool.name] || ICONES_OUTILS["Schéma unifilaire"]} /></svg>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold leading-tight">{tool.name}</span>
+                      <span className="mt-0.5 hidden text-xs text-slate-500 md:block">{tool.description}</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -452,86 +469,48 @@ export default function Home() {
                     </button>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-slate-50 text-slate-500">
-                        <tr>
-                          <th className="p-4">Chantier</th>
-                          <th className="p-4">Client</th>
-                          <th className="p-4">Alimentation</th>
-                          <th className="p-4">Statut</th>
-                          <th className="p-4">Actions</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {(active === "Tableau de bord"
-                          ? chantiers.slice(0, 5)
-                          : chantiers
-                        ).map((chantier) => (
-                          <tr
-                            key={chantier.id}
-                            className="border-t border-slate-100 hover:bg-slate-50"
-                          >
-                            <td className="p-4">
-                              <button
-                                onClick={() => {
-                                  setActive("Mes chantiers");
-                                  setSelected(chantier);
-                                }}
-                                className="text-left font-semibold text-blue-800 hover:underline"
-                              >
-                                {chantier.nom}
-                              </button>
-                              <p className="mt-1 text-xs text-slate-500">
-                                {chantier.adresse}
-                              </p>
-                            </td>
-
-                            <td className="p-4">
-                              {chantier.client}
-                            </td>
-
-                            <td className="p-4">
-                              {chantier.alimentation}
-                            </td>
-
-                            <td className="p-4">
-                              <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
-                                chantier.statut === "Terminé"
-                                  ? "bg-green-100 text-green-700"
-                                  : chantier.statut === "En préparation"
-                                  ? "bg-yellow-100 text-yellow-700"
-                                  : "bg-blue-100 text-blue-700"
-                              }`}>
-                                {chantier.statut}
-                              </span>
-                            </td>
-
-                            <td className="p-4">
-                              <div className="flex gap-3">
-                                <button
-                                  disabled={saving}
-                                  onClick={() => modifierChantier(chantier)}
-                                  className="font-medium text-blue-700 hover:underline disabled:opacity-50"
-                                >
-                                  Modifier
-                                </button>
-
-                                <button
-                                  disabled={saving}
-                                  onClick={() => supprimerChantier(chantier)}
-                                  className="font-medium text-red-600 hover:underline disabled:opacity-50"
-                                >
-                                  Supprimer
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <ul className="divide-y divide-slate-100">
+                    {(active === "Tableau de bord" ? chantiers.slice(0, 5) : chantiers).map((chantier) => (
+                      <li key={chantier.id} className="p-4 hover:bg-slate-50">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <button
+                              onClick={() => { setActive("Mes chantiers"); setSelected(chantier); }}
+                              className="text-left text-base font-semibold text-blue-800 hover:underline"
+                            >
+                              {chantier.nom}
+                            </button>
+                            <p className="mt-0.5 text-sm text-slate-600">{chantier.client}{chantier.alimentation ? ` · ${chantier.alimentation}` : ""}</p>
+                            {chantier.adresse && <p className="text-xs text-slate-500">{chantier.adresse}</p>}
+                          </div>
+                          <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
+                            chantier.statut === "Terminé"
+                              ? "bg-green-100 text-green-700"
+                              : chantier.statut === "En préparation"
+                              ? "bg-yellow-100 text-yellow-700"
+                              : "bg-blue-100 text-blue-700"
+                          }`}>
+                            {chantier.statut}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {([["Coffret", "/coffrets"], ["Schéma", "/unifilaire"], ["Devis", "/devis"], ["PDF", "/dossier-rgie"]] as const).map(([l, chemin]) => (
+                            <button
+                              key={l}
+                              onClick={() => router.push(chantierHref(chemin, chantier.id))}
+                              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:border-blue-400 hover:text-blue-800"
+                            >
+                              {l}
+                            </button>
+                          ))}
+                          <span className="ml-auto flex gap-3 text-sm">
+                            <button disabled={saving} onClick={() => modifierChantier(chantier)} className="font-medium text-blue-700 hover:underline disabled:opacity-50">Modifier</button>
+                            <button disabled={saving} onClick={() => supprimerChantier(chantier)} className="font-medium text-red-600 hover:underline disabled:opacity-50">Supprimer</button>
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
           )}
