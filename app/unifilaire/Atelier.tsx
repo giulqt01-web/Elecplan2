@@ -62,7 +62,7 @@ function Viewport({ w, h, children, plein, onPlein }: { w: number; h: number; ch
     onPointerLeave={e => { ptrs.current.delete(e.pointerId); gest.current.dist = 0; }}
     onClickCapture={e => { if (gest.current.moved > 6) { e.stopPropagation(); e.preventDefault(); } }}>
     <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})`, transformOrigin: '0 0' }}>{children}</div>
-    <div className="absolute left-2 top-2 flex flex-col gap-1 rounded-xl bg-white/95 p-1 shadow-md" onPointerDown={e => e.stopPropagation()}>
+    <div className="absolute left-2 top-2 flex flex-col gap-1 rounded-xl bg-white/95 p-1 shadow-md" onPointerDown={e => { e.stopPropagation(); gest.current.moved = 0; }}>
       {([['＋', 'Zoom avant', () => { const [cx, cy] = centre(); zoomAt(cx, cy, 1.3); }], ['−', 'Zoom arrière', () => { const [cx, cy] = centre(); zoomAt(cx, cy, 1 / 1.3); }], ['⤢', 'Ajuster à la largeur', ajuster], [plein ? '✕' : '⛶', plein ? 'Quitter le plein écran' : 'Plein écran', onPlein]] as [string, string, () => void][]).map(([t, l, f]) =>
         <button key={l} aria-label={l} title={l} onClick={f} className="flex h-9 w-9 items-center justify-center rounded-lg text-lg text-slate-700 hover:bg-slate-100">{t}</button>)}
     </div>
