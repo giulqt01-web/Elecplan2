@@ -10,7 +10,7 @@ export function GlypheRgie({type,vertical=false}:{type:string;vertical?:boolean}
  s.kind==='lampe'?<path d="M-7 -7L7 7M7 -7L-7 7"/>:
  s.kind==='applique'?<path d="M-9 -7L5 7M5 -7L-9 7M10 -12V12"/>:
  s.kind==='poussoir'?<><circle r="10"/><circle r="3"/></>:
- ['inter','double','vaetvient','permutateur'].includes(s.kind)?<><circle r="6"/>{(s.kind==='inter'?[[1,-1,false]]:s.kind==='double'?[[1,-1,true],[-1,-1,true]]:s.kind==='vaetvient'?[[1,-1,true],[-1,1,true]]:[[1,-1,true],[-1,-1,true],[1,1,true],[-1,1,true]]).map(([sx,sy,hook],i)=>{const e=[0.45*sx*23,0.89*sy*23];return <path key={i} d={`M${0.45*sx*6} ${0.89*sy*6}L${e[0]} ${e[1]}${hook?`M${e[0]-2.7*sx} ${e[1]+1.3*sy}L${e[0]+3.6*sx} ${e[1]-1.8*sy}`:''}`}/>})}</>:
+ ['inter','double','vaetvient','permutateur'].includes(s.kind)?<><circle r="6"/>{((s.kind==='inter'?[[1,-1,false]]:s.kind==='double'?[[1,-1,true],[-1,-1,true]]:s.kind==='vaetvient'?[[1,-1,true],[-1,1,true]]:[[1,-1,true],[-1,-1,true],[1,1,true],[-1,1,true]]) as [number,number,boolean][]).map(([sx,sy,hook],i)=>{const e=[0.45*sx*23,0.89*sy*23];return <path key={i} d={`M${0.45*sx*6} ${0.89*sy*6}L${e[0]} ${e[1]}${hook?`M${e[0]-2.7*sx} ${e[1]+1.3*sy}L${e[0]+3.6*sx} ${e[1]-1.8*sy}`:''}`}/>})}</>:
  ['sonnette','domotique','detecteur'].includes(s.kind)?<><rect x="-11" y="-9" width="22" height="18"/><text x="0" y="4" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9">{s.kind==='sonnette'?'SON':s.kind==='domotique'?'DOM':'DET'}</text></>:
  s.kind==='data'?<path d="M-12 0H0M10 -9H0V9H10"/>:<><rect x="-9" y="-9" width="18" height="18"/><text x="0" y="4" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11">?</text></>}
  </g>;
