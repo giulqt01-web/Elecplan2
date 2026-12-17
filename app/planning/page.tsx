@@ -5,7 +5,7 @@ import { ajouterJours, analyserSaisieRapide, cleJour, debutSemaine, depuisLocal,
 
 // Planning libre : aucune obligation de lier une intervention à un client ou à un chantier.
 type Item = { id: string; titre: string; debut: string; fin: string; notes: string | null; termine: boolean };
-type Vue = 'semaine' | 'mois';
+type Vue = 'jour' | 'semaine' | 'mois';
 type Form = Saisie & { notes: string };
 
 const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2';
@@ -18,7 +18,7 @@ const vide = (date: string): Form => ({ titre: '', date, heureDebut: '08:00', da
 export default function Planning() {
   const [items, setItems] = useState<Item[]>([]);
   const [ancre, setAncre] = useState(() => jourSansHeure(new Date()));
-  const [vue, setVue] = useState<Vue>('semaine');
+  const [vue, setVue] = useState<Vue>('jour');
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [f, setF] = useState<Form>(vide(cleJour(new Date())));
@@ -83,7 +83,8 @@ export default function Planning() {
 
   const libelleSemaine = `${debutSem.toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })} – ${ajouterJours(debutSem, 6).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const libelleMois = ancre.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
-  const pas = (n: number) => vue === 'semaine' ? setAncre(ajouterJours(ancre, 7 * n)) : setAncre(new Date(ancre.getFullYear(), ancre.getMonth() + n, 1));
+  const libelleJour = ancre.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const pas = (n: number) => vue === 'jour' ? setAncre(ajouterJours(ancre, n)) : vue === 'semaine' ? setAncre(ajouterJours(ancre, 7 * n)) : setAncre(new Date(ancre.getFullYear(), ancre.getMonth() + n, 1));
 
   function carte(it: Item, jour: Date) {
     const d = new Date(it.debut), e = new Date(it.fin);
@@ -98,7 +99,7 @@ export default function Planning() {
   return <main className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-bold">Planning</h1>
-      <button className={btn} onClick={() => nouveau(vue === 'semaine' && jours.some(j => cleJour(j) === cleJour(aujourdhui)) ? aujourdhui : ancre)}>+ Détaillé</button>
+      <button className={btn} onClick={() => nouveau(vue === 'mois' || (vue === 'semaine' && jours.some(j => cleJour(j) === cleJour(aujourdhui)))  ? (vue === 'mois' ? ancre : aujourdhui) : ancre)}>+ Détaillé</button>
     </div>
 
     <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -150,12 +151,27 @@ export default function Planning() {
         <button className={btnLight} aria-label="Précédent" onClick={() => pas(-1)}>‹</button>
         <button className={btnLight} onClick={() => setAncre(aujourdhui)}>Aujourd’hui</button>
         <button className={btnLight} aria-label="Suivant" onClick={() => pas(1)}>›</button>
-        <span className="ml-1 font-semibold capitalize">{vue === 'semaine' ? libelleSemaine : libelleMois}</span>
+        <span className="ml-1 font-semibold capitalize">{vue === 'jour' ? libelleJour : vue === 'semaine' ? libelleSemaine : libelleMois}</span>
       </div>
       <div className="flex overflow-hidden rounded-lg border border-slate-300 text-sm font-semibold">
-        {(['semaine', 'mois'] as Vue[]).map(v => <button key={v} onClick={() => setVue(v)} className={`px-3 py-2 capitalize ${vue === v ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>{v}</button>)}
+        {(['jour', 'semaine', 'mois'] as Vue[]).map(v => <button key={v} onClick={() => setVue(v)} className={`px-3 py-2 capitalize ${vue === v ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}>{v}</button>)}
       </div>
     </div>
+
+    {vue === 'jour' && (() => {
+      const du = items.filter(i => toucheJour(i, ancre));
+      const ce = cleJour(ancre) === cleJour(aujourdhui);
+      return <section className={`rounded-xl border bg-white p-4 ${ce ? 'border-yellow-400 ring-2 ring-yellow-300' : 'border-slate-200'}`}>
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-lg font-bold capitalize">{ce ? 'Aujourd’hui' : libelleJour}</p>
+          <button className={btnLight} onClick={() => nouveau(ancre)}>+ Ajouter</button>
+        </div>
+        <div className="space-y-2">{du.map(it => carte(it, ancre))}{!du.length && <p className="py-6 text-center text-slate-400">Rien de prévu ce jour-là</p>}</div>
+        <div className="mt-4 grid grid-cols-7 gap-1 border-t border-slate-100 pt-3 text-center text-xs">
+          {jours.map((j, n) => { const nb = items.filter(i => toucheJour(i, j)).length; const sel = cleJour(j) === cleJour(ancre); return <button key={cleJour(j)} onClick={() => setAncre(j)} className={`rounded-lg py-1 ${sel ? 'bg-slate-900 text-white' : cleJour(j) === cleJour(aujourdhui) ? 'bg-yellow-100' : 'bg-slate-50'}`}><span className="block">{JOURS[n]}</span><span className="block font-bold">{j.getDate()}</span><span className="block h-1.5">{nb > 0 && <span className={`mx-auto block h-1.5 w-1.5 rounded-full ${sel ? 'bg-yellow-400' : 'bg-yellow-500'}`} />}</span></button>; })}
+        </div>
+      </section>;
+    })()}
 
     {vue === 'semaine' && <div className="grid gap-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ['--n' as string]: colonnes.length }}>
       {colonnes.map(j => {
