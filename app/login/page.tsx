@@ -101,7 +101,7 @@ export default function LoginPage() {
           <button type="button" onClick={() => aller("demo")} className="text-blue-700 hover:underline">Voir la démo ›</button>
         </div>
         <div id="demo" className="mx-auto mt-14 max-w-4xl scroll-mt-16" style={{ transform: `scale(${0.9 + 0.1 * prog})`, transformOrigin: "top center" }}>
-          <div className="overflow-hidden rounded-[28px] bg-black p-2 shadow-2xl ring-1 ring-black/10 md:rounded-[40px] md:p-3">
+          <div className="overflow-hidden rounded-[28px] bg-black p-2 ring-1 ring-black/10 shadow-[0_30px_80px_-10px_rgba(0,0,0,0.45),0_10px_30px_rgba(0,0,0,0.25)] md:rounded-[40px] md:p-3">
             <video src="/demo.mp4" autoPlay muted loop playsInline preload="metadata" className="aspect-video w-full rounded-[20px] bg-[#0f172a] md:rounded-[30px]" />
           </div>
           <p className="mt-3 text-xs text-[#86868b]">Illustration animée</p>
