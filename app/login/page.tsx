@@ -17,13 +17,6 @@ function Reveal({ children, className = "", delay = 0 }: { children: React.React
   return <div ref={ref} style={{ transitionDelay: delay + "ms" }} className={"transition-all duration-700 ease-out motion-reduce:transition-none " + (vu ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100") + " " + className}>{children}</div>;
 }
 
-const TUILES = [
-  { t: "Dictez. Le schéma suit.", d: "Décrivez l'installation avec vos mots, ou à la voix. Pièces, circuits, protections : tout est analysé pour vous.", ic: "🎤", sombre: true },
-  { t: "Un plan de position, point par point.", d: "Placez chaque prise et chaque lampe dans l'ordre, sans rien oublier.", ic: "📍", sombre: false },
-  { t: "Le devis en trois touches.", d: "Vos prix enregistrés, un tap par ligne. Envoyé au client directement.", ic: "🧾", sombre: false },
-  { t: "Planning et factures.", d: "Votre journée comme vous l'écrivez. Vos factures émises proprement.", ic: "📅", sombre: true },
-];
-
 export default function LoginPage() {
   const [prog, setProg] = useState(0);
   useEffect(() => {
@@ -93,7 +86,6 @@ export default function LoginPage() {
         <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-5 text-sm">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="font-semibold">⚡ Elec<span className="text-yellow-500">Plan</span></button>
           <div className="hidden gap-7 text-xs text-[#515154] sm:flex">
-            <button type="button" onClick={() => aller("points")} className="hover:text-black">Points forts</button>
             <button type="button" onClick={() => aller("demo")} className="hover:text-black">Démonstration</button>
           </div>
           <button type="button" onClick={() => aller("connexion")} className="rounded-full bg-[#1d1d1f] px-4 py-1 text-xs font-medium text-white hover:bg-black">Connexion</button>
@@ -116,32 +108,9 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section id="points" className="mx-auto max-w-5xl scroll-mt-16 px-5 py-16 md:py-24">
-        <Reveal><h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight md:text-6xl">Tout votre chantier. Un seul endroit.</h2></Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-2">
-          {TUILES.map((x, k) => (
-            <Reveal key={x.t} delay={k * 80}>
-              <div className={"flex h-full min-h-[300px] flex-col justify-between rounded-[28px] p-8 md:p-10 " + (x.sombre ? "bg-[#101e32] text-white" : "bg-[#f5f5f7]")}>
-                <div>
-                  <h3 className="text-2xl font-semibold leading-tight md:text-4xl">{x.t}</h3>
-                  <p className={"mt-4 text-base md:text-lg " + (x.sombre ? "text-slate-300" : "text-[#515154]")}>{x.d}</p>
-                </div>
-                <div className="mt-8 text-6xl" aria-hidden="true">{x.ic}</div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="relative isolate overflow-hidden bg-[#101e32] px-5 py-28 text-center text-white md:py-40">
-        <video src="/fond-login.mp4" poster="/fond-login.jpg" autoPlay muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-60 motion-reduce:hidden" />
-        <Reveal><h2 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">Pensé par un électricien.<br /><span className="text-yellow-400">Pour les électriciens.</span></h2></Reveal>
-        <Reveal delay={100}><p className="mx-auto mt-6 max-w-xl text-lg text-slate-300">Règles RGIE sourcées, schémas à valider avant tout contrôle. Vous gardez la main.</p></Reveal>
-      </section>
-
-      <section id="connexion" className="flex min-h-[100svh] scroll-mt-0 flex-col items-center justify-center bg-[#f5f5f7] px-5 py-20">
+      <section id="connexion" className="flex scroll-mt-12 flex-col items-center bg-[#f5f5f7] px-5 pb-20 pt-20">
         <Reveal className="flex w-full flex-col items-center">
-          <h2 className="mb-8 text-center text-4xl font-semibold tracking-tight md:text-5xl">Prêt à gagner du temps ?</h2>
+          <h2 className="mb-8 text-center text-3xl font-semibold tracking-tight md:text-5xl">Prêt à gagner du temps ?</h2>
       <form
         onSubmit={authentification}
         className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl ring-1 ring-black/5"
