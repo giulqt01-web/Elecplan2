@@ -7,6 +7,7 @@ import { genererInstallation, type PieceQ, type DedieQ, type TypePiece, type Ins
 import { planEnregistrement } from "@/lib/enregistrement";
 import ControlesRgie from "../shared/ControlesRgie";
 import { analyserDescription } from "@/lib/dictee";
+import { MODELES, depuisChantier } from "@/lib/modeles";
 
 type Chantier = { id: string; nom: string };
 type Coffret = { id: string; nom: string; nombre_rangees: number; modules_par_rangee: number };
@@ -24,6 +25,20 @@ function reduireImage(fichier: File): Promise<string> {
       img.src = String(lecteur.result); };
     lecteur.readAsDataURL(fichier);
   });
+}
+const RAPIDES: { nom: string; type: TypePiece; prises: number; lumieres: number }[] = [
+  { nom: "Séjour", type: "sejour", prises: 6, lumieres: 2 }, { nom: "Cuisine", type: "cuisine", prises: 6, lumieres: 2 }, { nom: "Chambre", type: "chambre", prises: 4, lumieres: 1 },
+  { nom: "Salle de bain", type: "sdb", prises: 2, lumieres: 1 }, { nom: "WC", type: "wc", prises: 1, lumieres: 1 }, { nom: "Hall", type: "hall", prises: 2, lumieres: 1 },
+  { nom: "Bureau", type: "autre", prises: 4, lumieres: 1 }, { nom: "Buanderie", type: "autre", prises: 3, lumieres: 1 }, { nom: "Garage", type: "autre", prises: 3, lumieres: 1 }, { nom: "Cave", type: "autre", prises: 2, lumieres: 1 },
+];
+const APPAREILS = ["Four", "Plaque de cuisson", "Lave-vaisselle", "Lave-linge", "Sèche-linge", "Chaudière", "Pompe à chaleur", "Boiler", "Borne de recharge"];
+function Pas({ l, v, set, max = 100 }: { l: string; v: number; set: (n: number) => void; max?: number }) {
+  return <div className="text-sm"><span className="mb-1 block text-xs font-semibold text-slate-500">{l}</span>
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label={`Moins de ${l.toLowerCase()}`} disabled={v <= 0} className="h-10 w-10 rounded-lg border border-slate-300 bg-white text-xl disabled:opacity-30" onClick={() => set(Math.max(0, v - 1))}>−</button>
+      <input aria-label={l} inputMode="numeric" className="h-10 w-12 rounded-lg border border-slate-300 text-center" value={v} onChange={e => { const n = Number(e.target.value.replace(/\D/g, "")); set(Math.min(max, Number.isFinite(n) ? n : 0)); }} />
+      <button type="button" aria-label={`Plus de ${l.toLowerCase()}`} className="h-10 w-10 rounded-lg border border-slate-300 bg-white text-xl" onClick={() => set(Math.min(max, v + 1))}>+</button>
+    </div></div>;
 }
 const nouvelle = (): PieceQ => ({ nom: "", type: "sejour", prises: 4, lumieres: 1, interrupteurs: 1 });
 
@@ -48,6 +63,9 @@ export default function GenerateurPage() {
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mesModeles, setMesModeles] = useState<{ id: string; nom: string; pieces: PieceQ[]; dedies: string[] }[]>([]);
+  const [sources, setSources] = useState<Chantier[]>([]);
+  const [nomModele, setNomModele] = useState<string | null>(null);
 
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("q"); if (q) { setIaTexte(q.slice(0, 1500)); analyser(q.slice(0, 1500)); } }, []);
   useEffect(() => { void (async () => {
@@ -57,6 +75,9 @@ export default function GenerateurPage() {
     if (r.error) { setErreur(r.error.message); return; }
     setChantiers(scopeChantiers(r.data || [], window.location.search));
     setChantier(initialChantier(r.data || [], window.location.search)?.id || "");
+    setSources((r.data || []) as Chantier[]);
+    const m = await supabase.from("modeles_installation").select("id,nom,pieces,dedies").order("nom");
+    if (!m.error) setMesModeles((m.data || []) as typeof mesModeles);
   })(); }, []);
   useEffect(() => { setCoffrets([]); setCoffret(""); if (!chantier) return; let active = true;
     supabase.from("coffrets").select("id,nom,nombre_rangees,modules_par_rangee").eq("chantier_id", chantier).order("nom").then(r => {
@@ -93,6 +114,44 @@ export default function GenerateurPage() {
       setInfo("Questionnaire rempli par l'IA : relisez et corrigez les pièces, les nombres et les circuits dédiés, puis cliquez sur « Générer l'aperçu ».");
     } catch (e) { setErreur((e as Error).message); } finally { setIaBusy(false); }
   }
+  function appliquer(ps: PieceQ[], noms: string[], msg: string) {
+    setErreur(""); setApercu(null); setFait(false); setNotesLocales([]);
+    setPieces(ps.map(p => ({ ...p }))); setDedies(noms.map(n => nouveauDedie(n))); setInfo(msg);
+  }
+  function modele(valeur: string) {
+    if (!valeur) return;
+    const m = [...MODELES, ...mesModeles].find(x => x.id === valeur);
+    if (m) appliquer(m.pieces, m.dedies, `Modèle « ${m.nom} » chargé : ajustez les nombres (+ / −), puis « Générer l'aperçu ». Les quantités d'un modèle sont un exemple de départ.`);
+  }
+  async function reprendre(id: string) {
+    if (!id) return; setErreur(""); setInfo("");
+    try {
+      const co = await supabase.from("coffrets").select("id").eq("chantier_id", id); if (co.error) throw co.error;
+      const ids = (co.data || []).map(x => x.id); if (!ids.length) throw new Error("Ce chantier n'a pas encore de schéma à reprendre.");
+      const ci = await supabase.from("circuits").select("id,nom,type_circuit").in("coffret_id", ids); if (ci.error) throw ci.error;
+      const cids = (ci.data || []).map(x => x.id); if (!cids.length) throw new Error("Ce chantier n'a pas encore de circuits.");
+      const pt = await supabase.from("points_electriques").select("circuit_id,type_point,piece").in("circuit_id", cids); if (pt.error) throw pt.error;
+      const r = depuisChantier(ci.data || [], pt.data || []);
+      if (!r.pieces.length) throw new Error("Aucune pièce exploitable dans ce chantier (les points n'ont pas de pièce renseignée).");
+      appliquer(r.pieces, r.dedies, "Installation reprise de l'ancien chantier : vérifiez les pièces et les nombres, puis « Générer l'aperçu ».");
+    } catch (e) { setErreur((e as Error).message); }
+  }
+  async function sauverModele() {
+    const nom = (nomModele || "").trim(); if (!nom) { setErreur("Donnez un nom au modèle."); return; }
+    const r = await supabase.from("modeles_installation").insert({ nom, pieces: pieces, dedies: dedies.map(d => d.nom).filter(n => n.trim()) }).select("id,nom,pieces,dedies").single();
+    if (r.error) { setErreur(r.error.code === "23505" ? "Un modèle porte déjà ce nom." : r.error.message); return; }
+    setMesModeles(old => [...old, r.data as typeof mesModeles[number]]); setNomModele(null); setInfo(`Modèle « ${nom} » enregistré.`);
+  }
+  async function supprimerModele(id: string) {
+    const m = mesModeles.find(x => x.id === id); if (!m || !window.confirm(`Supprimer le modèle « ${m.nom} » ?`)) return;
+    const r = await supabase.from("modeles_installation").delete().eq("id", id);
+    if (r.error) setErreur(r.error.message); else setMesModeles(old => old.filter(x => x.id !== id));
+  }
+  function ajouterRapide(r: (typeof RAPIDES)[number]) {
+    setApercu(null);
+    setPieces(x => { const n = x.filter(p => p.nom === r.nom || p.nom.startsWith(r.nom + " ")).length; return [...x, { nom: n ? `${r.nom} ${n + 1}` : r.nom, type: r.type, prises: r.prises, lumieres: r.lumieres, interrupteurs: 1 }]; });
+  }
+  function basculerAppareil(nom: string) { setApercu(null); setDedies(x => x.some(d => d.nom === nom) ? x.filter(d => d.nom !== nom) : [...x, nouveauDedie(nom)]); }
   function generer() { setErreur(""); setInfo("");
     try { if (!pieces.length) throw new Error("Ajoutez au moins une pièce."); setApercu(genererInstallation({ pieces, dedies: dedies.filter(d => d.nom.trim()), differentielGeneral: general })); }
     catch (e) { setApercu(null); setErreur((e as Error).message); } }
@@ -144,6 +203,19 @@ export default function GenerateurPage() {
         <span className="text-xs text-slate-500">Gratuit, sans IA. Vous pouvez tout corriger ensuite.</span>
       </div>
       {notesLocales.length > 0 && <ul className="mt-3 list-disc pl-5 text-sm text-amber-900">{notesLocales.map(n => <li key={n}>{n}</li>)}</ul>}
+      <div className="mt-4 grid gap-2 border-t border-yellow-200 pt-3 sm:grid-cols-2">
+        <label className="text-sm font-semibold">Ou partir d'un modèle
+          <select className="mt-1 block w-full rounded border p-2 font-normal" value="" onChange={e => modele(e.target.value)}>
+            <option value="">Choisir un modèle…</option>
+            <optgroup label="Exemples de départ">{MODELES.map(m => <option key={m.id} value={m.id}>{m.nom}</option>)}</optgroup>
+            {mesModeles.length > 0 && <optgroup label="Mes modèles">{mesModeles.map(m => <option key={m.id} value={m.id}>{m.nom}</option>)}</optgroup>}
+          </select></label>
+        <label className="text-sm font-semibold">Ou reprendre un ancien chantier
+          <select className="mt-1 block w-full rounded border p-2 font-normal" value="" onChange={e => void reprendre(e.target.value)}>
+            <option value="">Choisir un chantier…</option>
+            {sources.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+          </select></label>
+      </div>
     </div>
     {coffrets.length > 1 && <label className="block my-3">Coffret à remplir (vide)<select className="block w-full border rounded p-2" value={coffret} onChange={e => setCoffret(e.target.value)}>{coffrets.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></label>}
     <details className="bg-white rounded-xl p-4 mb-4 border border-amber-300"><summary className="cursor-pointer font-bold">✨ Remplir avec l'IA, ou une photo de plan <span className="text-xs font-normal text-slate-500">(expérimental, optionnel)</span></summary>
@@ -158,26 +230,38 @@ export default function GenerateurPage() {
     </details>
     <section className="bg-white rounded-xl p-4">
       <h2 className="font-bold mb-2">Pièces</h2>
-      {pieces.map((p, i) => <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end mb-2">
-        <label className="col-span-2">Nom<input className="block w-full border rounded p-2" value={p.nom} onChange={e => maj(i, { nom: e.target.value })} /></label>
-        <label>Type<select className="block w-full border rounded p-2" value={p.type} onChange={e => maj(i, { type: e.target.value as TypePiece })}>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label>Prises<input type="number" min={0} max={100} className="block w-full border rounded p-2" value={p.prises} onChange={e => maj(i, { prises: Number(e.target.value) })} /></label>
-        <label>Lumières<input type="number" min={0} max={100} className="block w-full border rounded p-2" value={p.lumieres} onChange={e => maj(i, { lumieres: Number(e.target.value) })} /></label>
-        <button type="button" className="border rounded p-2" onClick={() => { setApercu(null); setPieces(x => x.filter((_, k) => k !== i)); }}>Retirer</button>
+      <div className="mb-3 flex flex-wrap gap-2">{RAPIDES.map(r => <button key={r.nom} type="button" className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-yellow-500" onClick={() => ajouterRapide(r)}>+ {r.nom}</button>)}
+        <button type="button" className="rounded-full border border-dashed border-slate-400 bg-white px-3 py-1.5 text-sm" onClick={() => { setApercu(null); setPieces(x => [...x, nouvelle()]); }}>+ Autre pièce</button></div>
+      {pieces.map((p, i) => <div key={i} className="mb-2 rounded-xl border border-slate-200 p-3">
+        <div className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[2fr_1fr_auto]">
+          <input aria-label="Nom de la pièce" placeholder="Nom de la pièce" className="rounded-lg border border-slate-300 p-2 font-semibold" value={p.nom} onChange={e => maj(i, { nom: e.target.value })} />
+          <select aria-label="Type de pièce" className="rounded-lg border border-slate-300 p-2" value={p.type} onChange={e => maj(i, { type: e.target.value as TypePiece })}>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <button type="button" aria-label={`Retirer ${p.nom || "la pièce"}`} className="rounded-lg border border-red-300 px-3 text-red-700" onClick={() => { setApercu(null); setPieces(x => x.filter((_, k) => k !== i)); }}>✕</button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-4">
+          <Pas l="Prises" v={p.prises} set={n => maj(i, { prises: n })} />
+          <Pas l="Lumières" v={p.lumieres} set={n => maj(i, { lumieres: n })} />
+          <Pas l="Interrupteurs" v={p.interrupteurs ?? 1} set={n => maj(i, { interrupteurs: n })} max={20} />
+        </div>
       </div>)}
-      <h2 className="font-bold mt-5 mb-1">Circuits dédiés <span className="text-xs font-normal text-slate-500">(four, lave-linge, cuisinière…)</span></h2>
+      <h2 className="font-bold mt-5 mb-1">Circuits dédiés <span className="text-xs font-normal text-slate-500">(touchez pour ajouter ou retirer)</span></h2>
+      <div className="mb-2 flex flex-wrap gap-2">{APPAREILS.map(n => { const on = dedies.some(d => d.nom === n); return <button key={n} type="button" aria-pressed={on} className={"rounded-full border px-3 py-1.5 text-sm font-semibold " + (on ? "border-yellow-500 bg-yellow-400" : "border-slate-300 bg-white")} onClick={() => basculerAppareil(n)}>{on ? "✓ " : "+ "}{n}</button>; })}</div>
       {dedies.map((d, i) => <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end mb-2">
         <label className="col-span-2">Appareil<input className="block w-full border rounded p-2" value={d.nom} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, nom: e.target.value } : y)); }} /></label>
         <label>Calibre (A)<select className="block w-full border rounded p-2" value={d.calibre} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, calibre: Number(e.target.value) } : y)); }}>{CALIBRES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
         <label>Section (mm²)<select className="block w-full border rounded p-2" value={d.section} onChange={e => { setApercu(null); setDedies(x => x.map((y, k) => k === i ? { ...y, section: Number(e.target.value) } : y)); }}>{SECTIONS.map(c => <option key={c} value={c}>{String(c).replace(".", ",")}</option>)}</select></label>
         <button type="button" className="border rounded p-2" onClick={() => { setApercu(null); setDedies(x => x.filter((_, k) => k !== i)); }}>Retirer</button>
       </div>)}
-      <button type="button" className="border rounded p-2 mb-2" onClick={() => { setApercu(null); setDedies(x => [...x, nouveauDedie()]); }}>+ Circuit dédié</button>
+      <button type="button" className="border rounded p-2 mb-2" onClick={() => { setApercu(null); setDedies(x => [...x, nouveauDedie()]); }}>+ Autre circuit dédié</button>
       <p className="text-xs text-slate-500 mb-2">Calibre et section sont à choisir par vous (20 A / 2,5 mm² par défaut) : l'aperçu les contrôle avec les règles.</p>
       <div className="flex gap-3 items-center mt-3">
-        <button type="button" className="border rounded p-2" onClick={() => { setApercu(null); setPieces(x => [...x, nouvelle()]); }}>+ Pièce</button>
         <label className="flex items-center gap-2"><input type="checkbox" checked={general} onChange={e => { setApercu(null); setGeneral(e.target.checked); }} /> Différentiel général 300 mA en amont</label>
         <button type="button" className="rounded p-2 bg-yellow-400 font-bold ml-auto" onClick={generer}>Générer l'aperçu</button>
+      </div>
+      <div className="mt-3 border-t pt-3 text-sm">
+        {nomModele === null ? <div className="flex flex-wrap items-center gap-3"><button type="button" className="text-blue-700 underline" disabled={!pieces.length} onClick={() => setNomModele("")}>💾 Enregistrer comme modèle</button>
+          {mesModeles.map(m => <span key={m.id} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{m.nom} <button type="button" aria-label={`Supprimer le modèle ${m.nom}`} className="ml-1 text-red-600" onClick={() => void supprimerModele(m.id)}>✕</button></span>)}</div>
+          : <div className="flex flex-wrap gap-2"><input autoFocus aria-label="Nom du modèle" placeholder="Nom du modèle (ex. Maison type)" className="min-w-0 flex-1 rounded border p-2" value={nomModele} onChange={e => setNomModele(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void sauverModele(); }} /><button type="button" className="rounded bg-yellow-400 px-3 py-2 font-bold" onClick={() => void sauverModele()}>Enregistrer</button><button type="button" className="rounded border px-3 py-2" onClick={() => setNomModele(null)}>Annuler</button></div>}
       </div>
     </section>
     {erreur && <p role="alert" className="text-red-700 my-3">{erreur}</p>}

@@ -54,3 +54,9 @@ export function analyserDescription(texte: string): Dictee {
   if (!pieces.length && !dedies.length) notes.push('Aucune pièce reconnue : écrivez par exemple « séjour 6 prises 2 lumières, cuisine 8 prises, 2 chambres ».');
   return { pieces, dedies, notes };
 }
+
+/** Type de pièce déduit d'un nom (« Chambre 2 » → chambre) ; « autre » si inconnu. */
+export function typeDePiece(nom: string): TypePiece {
+  const b = sansAccent(nom);
+  return PIECES.find(p => p.re.test(b))?.type ?? 'autre';
+}
