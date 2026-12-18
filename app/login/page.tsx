@@ -5,32 +5,34 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
-// Vidéo de démonstration : renseigner NEXT_PUBLIC_DEMO_VIDEO_URL (lien YouTube, Vimeo ou fichier .mp4/.webm). Par défaut : /demo.mp4 (animation illustrée dans public/).
-const DEMO = (process.env.NEXT_PUBLIC_DEMO_VIDEO_URL || "/demo.mp4").trim();
-function lienIntegre(url: string): { type: "iframe" | "video"; src: string } | null {
-  if (!/^https:\/\//i.test(url) && !/^\/[\w./-]+$/.test(url)) return null;
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
-  if (yt) return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0` };
-  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
-  if (vm) return { type: "iframe", src: `https://player.vimeo.com/video/${vm[1]}?autoplay=1` };
-  if (/\.(mp4|webm|mov)(\?.*)?$/i.test(url)) return { type: "video", src: url };
-  return null;
-}
-
-export default function LoginPage() {
-  const [demoOuverte, setDemoOuverte] = useState(false);
-  const demo = DEMO ? lienIntegre(DEMO) : null;
-  const [anim, setAnim] = useState(false);
+function Reveal({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement | null>(null);
   const [vu, setVu] = useState(false);
-  const zone = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    try { setAnim(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { setAnim(true); }
-    const el = zone.current;
+    const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") { setVu(true); return; }
-    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVu(true); }, { threshold: 0.25 });
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVu(true); o.disconnect(); } }, { threshold: 0.15 });
     o.observe(el); return () => o.disconnect();
   }, []);
-  const descendre = () => document.getElementById("connexion")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return <div ref={ref} style={{ transitionDelay: delay + "ms" }} className={"transition-all duration-700 ease-out motion-reduce:transition-none " + (vu ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100") + " " + className}>{children}</div>;
+}
+
+const TUILES = [
+  { t: "Dictez. Le schéma suit.", d: "Décrivez l'installation avec vos mots, ou à la voix. Pièces, circuits, protections : tout est analysé pour vous.", ic: "🎤", sombre: true },
+  { t: "Un plan de position, point par point.", d: "Placez chaque prise et chaque lampe dans l'ordre, sans rien oublier.", ic: "📍", sombre: false },
+  { t: "Le devis en trois touches.", d: "Vos prix enregistrés, un tap par ligne. Envoyé au client directement.", ic: "🧾", sombre: false },
+  { t: "Planning et factures.", d: "Votre journée comme vous l'écrivez. Vos factures émises proprement.", ic: "📅", sombre: true },
+];
+
+export default function LoginPage() {
+  const [prog, setProg] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setProg(Math.min(1, window.scrollY / Math.max(1, window.innerHeight * 0.6)))); };
+    f(); window.addEventListener("scroll", f, { passive: true });
+    return () => { window.removeEventListener("scroll", f); cancelAnimationFrame(raf); };
+  }, []);
+  const aller = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -86,41 +88,63 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="bg-[#101e32] text-slate-900">
-      <section className="relative isolate flex h-[100svh] min-h-[520px] flex-col items-center justify-center overflow-hidden px-5 text-center">
-        {anim ? (
-          <video src="/fond-login.mp4" poster="/fond-login.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover" />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/fond-login.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover" />
-        )}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(ellipse at center, rgba(16,30,50,.82) 0%, rgba(16,30,50,.35) 70%, rgba(16,30,50,.65) 100%)" }} />
-        <header className="absolute inset-x-0 top-0 flex items-center justify-between p-5">
-          <span className="text-xl font-bold text-white">⚡ Elec<span className="text-yellow-400">Plan</span></span>
-          <button type="button" onClick={descendre} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Connexion</button>
-        </header>
-        <h1 className="text-5xl font-bold text-white md:text-7xl">⚡ Elec<span className="text-yellow-400">Plan</span></h1>
-        <p className="mt-5 max-w-xl text-lg text-slate-200 md:text-xl">Moins de clics. Plus de temps.<br />Schéma unifilaire, plan, devis et factures en quelques minutes.</p>
-        <button type="button" onClick={descendre} className="mt-9 rounded-xl bg-yellow-400 px-8 py-3 text-base font-semibold text-slate-900 hover:bg-yellow-300">Se connecter</button>
-        <button type="button" onClick={descendre} aria-label="Descendre vers la connexion" className="absolute bottom-6 animate-bounce text-3xl text-white/70">↓</button>
+    <main className="bg-[#fbfbfd] text-[#1d1d1f]">
+      <nav className="fixed inset-x-0 top-0 z-50 border-b border-black/5 bg-white/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-5 text-sm">
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="font-semibold">⚡ Elec<span className="text-yellow-500">Plan</span></button>
+          <div className="hidden gap-7 text-xs text-[#515154] sm:flex">
+            <button type="button" onClick={() => aller("points")} className="hover:text-black">Points forts</button>
+            <button type="button" onClick={() => aller("demo")} className="hover:text-black">Démonstration</button>
+          </div>
+          <button type="button" onClick={() => aller("connexion")} className="rounded-full bg-[#1d1d1f] px-4 py-1 text-xs font-medium text-white hover:bg-black">Connexion</button>
+        </div>
+      </nav>
+
+      <section className="px-5 pb-10 pt-28 text-center md:pt-36">
+        <p className="text-sm font-semibold text-yellow-600 md:text-base">ElecPlan PRO</p>
+        <h1 className="mx-auto mt-3 max-w-4xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">Moins de clics.<br />Plus de temps.</h1>
+        <p className="mx-auto mt-6 max-w-xl text-lg text-[#515154] md:text-2xl">Le schéma unifilaire, le plan, le devis et la facture. Depuis votre téléphone, sur le chantier.</p>
+        <div className="mt-8 flex items-center justify-center gap-6 text-base md:text-lg">
+          <button type="button" onClick={() => aller("connexion")} className="rounded-full bg-yellow-400 px-6 py-2.5 font-medium text-black hover:bg-yellow-300">Se connecter</button>
+          <button type="button" onClick={() => aller("demo")} className="text-blue-700 hover:underline">Voir la démo ›</button>
+        </div>
+        <div id="demo" className="mx-auto mt-14 max-w-4xl scroll-mt-16" style={{ transform: `scale(${0.9 + 0.1 * prog})`, transformOrigin: "top center" }}>
+          <div className="overflow-hidden rounded-[28px] bg-black p-2 shadow-2xl ring-1 ring-black/10 md:rounded-[40px] md:p-3">
+            <video src="/demo.mp4" autoPlay muted loop playsInline preload="metadata" className="aspect-video w-full rounded-[20px] bg-[#0f172a] md:rounded-[30px]" />
+          </div>
+          <p className="mt-3 text-xs text-[#86868b]">Illustration animée</p>
+        </div>
       </section>
 
-      <section id="connexion" ref={zone} className="flex min-h-[100svh] flex-col items-center justify-center p-5">
-      <div className={"flex w-full flex-col items-center transition-all duration-700 " + (vu ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0")}>
+      <section id="points" className="mx-auto max-w-5xl scroll-mt-16 px-5 py-16 md:py-24">
+        <Reveal><h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight md:text-6xl">Tout votre chantier. Un seul endroit.</h2></Reveal>
+        <div className="mt-12 grid gap-5 md:grid-cols-2">
+          {TUILES.map((x, k) => (
+            <Reveal key={x.t} delay={k * 80}>
+              <div className={"flex h-full min-h-[300px] flex-col justify-between rounded-[28px] p-8 md:p-10 " + (x.sombre ? "bg-[#101e32] text-white" : "bg-[#f5f5f7]")}>
+                <div>
+                  <h3 className="text-2xl font-semibold leading-tight md:text-4xl">{x.t}</h3>
+                  <p className={"mt-4 text-base md:text-lg " + (x.sombre ? "text-slate-300" : "text-[#515154]")}>{x.d}</p>
+                </div>
+                <div className="mt-8 text-6xl" aria-hidden="true">{x.ic}</div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
-      <div className="mb-8 text-center">
-        <p className="text-4xl font-bold text-white">
-          ⚡ Elec<span className="text-yellow-400">Plan</span>
-        </p>
+      <section className="relative isolate overflow-hidden bg-[#101e32] px-5 py-28 text-center text-white md:py-40">
+        <video src="/fond-login.mp4" poster="/fond-login.jpg" autoPlay muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-60 motion-reduce:hidden" />
+        <Reveal><h2 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">Pensé par un électricien.<br /><span className="text-yellow-400">Pour les électriciens.</span></h2></Reveal>
+        <Reveal delay={100}><p className="mx-auto mt-6 max-w-xl text-lg text-slate-300">Règles RGIE sourcées, schémas à valider avant tout contrôle. Vous gardez la main.</p></Reveal>
+      </section>
 
-        <p className="mt-3 text-sm text-slate-300">
-          Votre assistant électrique professionnel
-        </p>
-      </div>
-
+      <section id="connexion" className="flex min-h-[100svh] scroll-mt-0 flex-col items-center justify-center bg-[#f5f5f7] px-5 py-20">
+        <Reveal className="flex w-full flex-col items-center">
+          <h2 className="mb-8 text-center text-4xl font-semibold tracking-tight md:text-5xl">Prêt à gagner du temps ?</h2>
       <form
         onSubmit={authentification}
-        className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl"
+        className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl ring-1 ring-black/5"
       >
         <h2 className="text-center text-2xl font-bold">
           {inscription
@@ -215,28 +239,11 @@ export default function LoginPage() {
         </div>
       </form>
 
-      {demo && (
-        <section className="mt-8 w-full max-w-md">
-          {!demoOuverte ? (
-            <button type="button" onClick={() => setDemoOuverte(true)} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-600 bg-white/5 p-4 text-white hover:bg-white/10">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 text-lg text-slate-900">▶</span>
-              <span className="text-left"><b className="block">Voir la démonstration</b><span className="text-xs text-slate-300">Animation de 40 secondes (illustration)</span></span>
-            </button>
-          ) : demo.type === "video" ? (
-            <video src={demo.src} controls autoPlay playsInline preload="none" className="w-full rounded-2xl bg-black" />
-          ) : (
-            <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black">
-              <iframe src={demo.src} title="Démonstration ElecPlan" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="h-full w-full border-0" />
-            </div>
-          )}
-        </section>
-      )}
-
-      <p className="mt-8 text-center text-xs text-slate-400">
+      <p className="mt-8 text-center text-xs text-[#86868b]">
         ElecPlan — Conçu pour les électriciens belges
       </p>
 
-      </div>
+        </Reveal>
       </section>
     </main>
   );
