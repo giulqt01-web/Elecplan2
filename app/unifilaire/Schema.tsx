@@ -41,11 +41,12 @@ export default function Schema({ddrs,circuits,points,drop,cartouche={},detail=tr
    {ps.map((p,i)=>{const yy=first-i*STEP;return <g key={p.id} transform={`translate(${xx} ${yy})`} color={INK}>
     {chained(c.id,ps,i)?<path d={`M0 ${i===0?top-6-yy:STEP}V0`} stroke={INK} strokeWidth="1.6" fill="none"/>:<path d={`M0 ${i===0?top-6-yy:26}V-26`} stroke="#64748b" strokeDasharray="3 4" fill="none"/>}
     <GlypheRgie type={p.type_point} vertical/>
-    {onMultiplier&&(()=>{const sy=symboleRgie(p.type_point);if(sy.kind!=='prise')return null;const bx=7+(sy.count-1)*16+14;
-     const bouton=(cx:number,signe:'+'|'−',delta:1|-1,libre:boolean)=>libre?<g key={signe} className="cursor-pointer print:hidden" role="button" aria-label={`${signe==='+'?'Ajouter':'Retirer'} une prise à côté`} onClick={()=>onMultiplier(p.id,delta)}><circle cx={cx} cy={0} r="8" fill="white" stroke="#94a3b8" strokeWidth="1.2"/><path d={signe==='+'?`M${cx-4} 0H${cx+4}M${cx} -4V4`:`M${cx-4} 0H${cx+4}`} stroke="#334155" strokeWidth="1.6" strokeLinecap="round"/></g>:null;
-     return <>{bouton(bx,'+',1,sy.count<4)}{bouton(bx+(sy.count<4?20:0),'−',-1,sy.count>1)}</>;})()}
+    {onMultiplier&&(()=>{const sy=symboleRgie(p.type_point);const prise=sy.kind==='prise';const bx=prise?7+(sy.count-1)*16+14:24;
+     const bouton=(cx:number,signe:'+'|'−',delta:1|-1,suppr:boolean)=><g key={signe} className="cursor-pointer print:hidden" role="button" aria-label={signe==='+'?'Ajouter une prise à côté':suppr?'Supprimer ce point':'Retirer une prise à côté'} onClick={()=>onMultiplier(p.id,delta)}><circle cx={cx} cy={0} r="8" fill="white" stroke={suppr?'#dc2626':'#94a3b8'} strokeWidth="1.2"/><path d={signe==='+'?`M${cx-4} 0H${cx+4}M${cx} -4V4`:`M${cx-4} 0H${cx+4}`} stroke={suppr?'#b91c1c':'#334155'} strokeWidth="1.6" strokeLinecap="round"/></g>;
+     if(!prise)return bouton(bx,'−',-1,true);
+     return <>{sy.count<4&&bouton(bx,'+',1,false)}{bouton(bx+(sy.count<4?20:0),'−',-1,sy.count===1)}</>;})()}
     <text x={-17} y={4} textAnchor="end" fontSize="11" fill={INK}>{p.numero}</text>
-    {detail&&<><text x={17+(symboleRgie(p.type_point).count-1)*16+(onMultiplier&&symboleRgie(p.type_point).kind==='prise'?44:0)} y={-2} fontSize="11" fontWeight="bold" fill={INK}>{c.repere}{p.numero}</text><text x={17+(symboleRgie(p.type_point).count-1)*16+(onMultiplier&&symboleRgie(p.type_point).kind==='prise'?44:0)} y={11} fontSize="9" fill="#475569">{trunc(p.type_point,18)}{p.quantite>1?` ×${p.quantite}`:''}</text></>}
+    {detail&&<><text x={17+(symboleRgie(p.type_point).count-1)*16+(onMultiplier?(symboleRgie(p.type_point).kind==='prise'?44:24):0)} y={-2} fontSize="11" fontWeight="bold" fill={INK}>{c.repere}{p.numero}</text><text x={17+(symboleRgie(p.type_point).count-1)*16+(onMultiplier?(symboleRgie(p.type_point).kind==='prise'?44:24):0)} y={11} fontSize="9" fill="#475569">{trunc(p.type_point,18)}{p.quantite>1?` ×${p.quantite}`:''}</text></>}
    </g>})}
   </g>;}
  function branch(n:Node<D,C>,parentY?:number){

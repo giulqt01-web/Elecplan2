@@ -10,6 +10,7 @@ type DDR = { id: string; nom: string; calibre: number; sensibilite: number; pole
 type Circuit = { id: string; repere: string; nom: string; calibre: number; poles: number; courbe: string; type_cable: string; section: number; nombre_conducteurs: number; differentiel_id: string | null; position: number; type_circuit?: string | null; longueur?: number | null; notes?: string | null; largeur_modules?: number | null };
 type Point = { id: string; circuit_id: string; numero: number; type_point: string; quantite: number; alimente_par?: string | null };
 
+type Annul = { label: string; undo: () => Promise<void> };
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const input = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm';
 const btn = 'rounded-lg bg-yellow-400 px-3 py-2 text-sm font-semibold text-slate-900 disabled:opacity-50';
@@ -73,8 +74,25 @@ function Viewport({ w, h, children, plein, onPlein }: { w: number; h: number; ch
 const avec = (liste: number[], cur: number) => (liste.includes(cur) ? liste : [...liste, cur].sort((a, b) => a - b));
 const Champ = ({ l, children }: { l: string; children: ReactNode }) => <label className="block"><span className="mb-0.5 block text-xs font-semibold text-slate-500">{l}</span>{children}</label>;
 
+/** Photographie un circuit (ou des points seuls) avant suppression : renvoie la fonction qui le recrée. */
+async function instantane(circuitId: string | null, ids: string[]): Promise<() => Promise<void>> {
+  const liste = ids.join(',');
+  const circ = circuitId ? await supabase.from('circuits').select('*').eq('id', circuitId).single() : null;
+  const pts = ids.length ? await supabase.from('points_electriques').select('*').in('id', ids) : null;
+  const pos = ids.length ? await supabase.from('positions_points').select('*').in('point_id', ids) : null;
+  const lia = ids.length ? await supabase.from('liaisons_electriques').select('*').or(`commande_id.in.(${liste}),recepteur_id.in.(${liste})`) : null;
+  const chaine = ids.length ? await supabase.from('points_electriques').select('id, alimente_par').in('alimente_par', ids) : null;
+  return async () => {
+    if (circ?.data) { const r = await supabase.from('circuits').insert(circ.data); if (r.error) throw r.error; }
+    if (pts?.data?.length) { const r = await supabase.from('points_electriques').insert(pts.data); if (r.error) throw r.error; }
+    for (const x of chaine?.data ?? []) { await supabase.from('points_electriques').update({ alimente_par: x.alimente_par }).eq('id', x.id); }
+    if (pos?.data?.length) await supabase.from('positions_points').insert(pos.data);
+    if (lia?.data?.length) await supabase.from('liaisons_electriques').insert(lia.data);
+  };
+}
+
 /** Panneau de réglages du circuit ou du différentiel sélectionné. */
-function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged }: { sel: NonNullable<Selection>; ddrs: DDR[]; circuits: Circuit[]; points: Point[]; coffretId: string; onClose: () => void; onChanged: () => void }) {
+function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged, onRecord }: { onRecord: (a: Annul) => void; sel: NonNullable<Selection>; ddrs: DDR[]; circuits: Circuit[]; points: Point[]; coffretId: string; onClose: () => void; onChanged: () => void }) {
   const c = sel.type === 'circuit' ? circuits.find(x => x.id === sel.id) : undefined;
   const d = sel.type === 'ddr' ? ddrs.find(x => x.id === sel.id) : undefined;
   const [f, setF] = useState<Record<string, string>>({});
@@ -99,8 +117,10 @@ function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged
       const v = { calibre: num('calibre'), poles: num('poles'), section: num('section'), nombre_conducteurs: num('nombre_conducteurs') };
       if (!Number.isInteger(v.calibre) || v.calibre < 1 || !(v.section > 0) || !Number.isInteger(v.poles) || !Number.isInteger(v.nombre_conducteurs) || v.nombre_conducteurs < 1) { setErr('Valeurs numériques invalides.'); return; }
       setBusy(true);
+      const avant = { repere: c.repere, nom: c.nom, courbe: c.courbe, type_cable: c.type_cable, calibre: c.calibre, poles: c.poles, section: c.section, nombre_conducteurs: c.nombre_conducteurs };
       const r = await supabase.from('circuits').update({ repere, nom: f.nom.trim(), courbe: f.courbe, type_cable: (f.type_cable ?? '').trim(), ...v }).eq('id', c.id);
       setBusy(false); if (r.error) { setErr(r.error.message); return; }
+      onRecord({ label: `Modification du circuit ${avant.repere}`, undo: async () => { const u = await supabase.from('circuits').update(avant).eq('id', c.id); if (u.error) throw u.error; } });
     } else if (d) {
       if (!(f.nom ?? '').trim()) { setErr('Donnez un nom au différentiel.'); return; }
       const v = { calibre: num('calibre'), sensibilite: num('sensibilite'), poles: num('poles') };
@@ -123,6 +143,7 @@ function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged
     if (!window.confirm(`Supprimer le circuit ${c.repere} « ${c.nom} » et ses ${ids.length} point(s) ? Cette action est définitive.`)) return;
     setErr(''); setBusy(true);
     try {
+      const snap = await instantane(c.id, ids);
       if (ids.length) {
         const liste = ids.join(',');
         for (const q of [
@@ -134,6 +155,7 @@ function Parametres({ sel, ddrs, circuits, points, coffretId, onClose, onChanged
       }
       const r = await supabase.from('circuits').delete().eq('id', c.id);
       if (r.error) throw r.error;
+      onRecord({ label: `Suppression du circuit ${c.repere}`, undo: snap });
       onClose(); onChanged();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
@@ -185,18 +207,77 @@ export default function Atelier({ coffretId, ddrs, circuits, points, drop, detai
   const [sel, setSel] = useState<Selection>(null);
   const [plein, setPlein] = useState(false);
   const [ajout, setAjout] = useState<string | null>(null);
+  const [histo, setHisto] = useState<Annul[]>([]);
+  const [msg, setMsg] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  const pointsRef = useRef(points); pointsRef.current = points;
+  const noter = useCallback((a: Annul) => setHisto(h => [...h.slice(-29), a]), []);
+  const annuler = useCallback(async () => {
+    if (occupe) return;
+    const a = histo[histo.length - 1]; if (!a) return;
+    setOccupe(true); setMsg('');
+    try { await a.undo(); setHisto(h => h.slice(0, -1)); setMsg(`Annulé : ${a.label}`); onChanged(); }
+    catch (e) { setMsg('Annulation impossible : ' + (e as Error).message); }
+    finally { setOccupe(false); }
+  }, [histo, occupe, onChanged]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '')) { e.preventDefault(); void annuler(); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [annuler]);
+  async function changerPoint(id: string, delta: 1 | -1) {
+    const p = pointsRef.current.find(x => x.id === id); if (!p) return;
+    const t = changerMultiplicite(p.type_point, delta);
+    setMsg('');
+    if (t) {
+      const r = await supabase.from('points_electriques').update({ type_point: t }).eq('id', id);
+      if (r.error) { setMsg(r.error.message); return; }
+      noter({ label: `${p.type_point} → ${t}`, undo: async () => { const u = await supabase.from('points_electriques').update({ type_point: p.type_point }).eq('id', id); if (u.error) throw u.error; } });
+      onChanged(); return;
+    }
+    if (delta !== -1) return;
+    try {
+      const snap = await instantane(null, [id]);
+      const prec = p.alimente_par ?? null;
+      for (const q of [
+        supabase.from('liaisons_electriques').delete().or(`commande_id.eq.${id},recepteur_id.eq.${id}`),
+        supabase.from('positions_points').delete().eq('point_id', id),
+        supabase.from('points_electriques').update({ alimente_par: prec }).eq('alimente_par', id),
+        supabase.from('points_electriques').delete().eq('id', id),
+      ]) { const r = await q; if (r.error) throw r.error; }
+      noter({ label: `Suppression de « ${p.type_point} »`, undo: snap });
+      onChanged();
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  function ajouterAvecAnnulation(circuitId: string, type: string) {
+    const avant = new Set(pointsRef.current.filter(x => x.circuit_id === circuitId).map(x => x.id));
+    drop?.(circuitId, type);
+    noter({ label: `Ajout de « ${type} »`, undo: async () => {
+      const nouveaux = pointsRef.current.filter(x => x.circuit_id === circuitId && !avant.has(x.id)).map(x => x.id);
+      if (!nouveaux.length) throw new Error('le point n’est pas encore enregistré, réessaie dans un instant');
+      for (const q of [
+        supabase.from('liaisons_electriques').delete().or(`commande_id.in.(${nouveaux.join(',')}),recepteur_id.in.(${nouveaux.join(',')})`),
+        supabase.from('positions_points').delete().in('point_id', nouveaux),
+        supabase.from('points_electriques').delete().in('id', nouveaux),
+      ]) { const r = await q; if (r.error) throw r.error; }
+    } });
+  }
   useEffect(() => { if (ajout && !circuits.some(x => x.id === ajout)) setAjout(null); }, [ajout, circuits]);
   useEffect(() => { if (sel && !(sel.type === 'circuit' ? circuits : ddrs).some(x => x.id === sel.id)) setSel(null); }, [sel, ddrs, circuits]);
   useEffect(() => { if (!plein) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, [plein]);
   return <div className={plein ? 'fixed inset-0 z-[60] flex flex-col gap-2 bg-white p-2 lg:flex-row' : 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]'}>
     <div className="min-w-0 flex-1">
+      <div className="mb-2 flex flex-wrap items-center gap-2 print:hidden">
+        <button type="button" disabled={!histo.length || occupe} onClick={() => void annuler()} className={btnLight} title="Ctrl+Z">{occupe ? '…' : '↩ Annuler'}{histo.length ? ` (${histo.length})` : ''}</button>
+        {histo.length > 0 && <span className="text-xs text-slate-500">Dernière action : {histo[histo.length - 1].label}</span>}
+        {msg && <span role="status" className="text-xs font-semibold text-slate-700">{msg}</span>}
+      </div>
       <Schema ddrs={ddrs} circuits={circuits} points={points} drop={drop} detail={detail} cartouche={cartouche} selection={sel}
         onSelect={s => { setAjout(null); setSel(p => (p && s && p.id === s.id ? null : s)); }}
-        onMultiplier={async (id, delta) => { const p = points.find(x => x.id === id); const t = p && changerMultiplicite(p.type_point, delta); if (!t) return; const r = await supabase.from('points_electriques').update({ type_point: t }).eq('id', id); if (!r.error) onChanged(); }}
+        onMultiplier={(id, delta) => void changerPoint(id, delta)}
         onAjouter={catalogue.length && drop ? (id => { setSel(null); setAjout(id); }) : undefined}
         renderViewport={(svg, w, h) => <Viewport w={w} h={h} plein={plein} onPlein={() => setPlein(p => !p)}>{svg}</Viewport>} />
     </div>
-    {ajout && circuits.find(x => x.id === ajout) && <Ajouter circuit={circuits.find(x => x.id === ajout)!} catalogue={catalogue} dernier={[...points.filter(p => p.circuit_id === ajout)].sort((a, b) => a.numero - b.numero).at(-1)?.type_point} onAjouter={t => drop?.(ajout, t)} onClose={() => setAjout(null)} />}
-    {sel && <Parametres sel={sel} ddrs={ddrs} circuits={circuits} points={points} coffretId={coffretId} onClose={() => setSel(null)} onChanged={onChanged} />}
+    {ajout && circuits.find(x => x.id === ajout) && <Ajouter circuit={circuits.find(x => x.id === ajout)!} catalogue={catalogue} dernier={[...points.filter(p => p.circuit_id === ajout)].sort((a, b) => a.numero - b.numero).at(-1)?.type_point} onAjouter={t => ajouterAvecAnnulation(ajout, t)} onClose={() => setAjout(null)} />}
+    {sel && <Parametres onRecord={noter} sel={sel} ddrs={ddrs} circuits={circuits} points={points} coffretId={coffretId} onClose={() => setSel(null)} onChanged={onChanged} />}
   </div>;
 }
