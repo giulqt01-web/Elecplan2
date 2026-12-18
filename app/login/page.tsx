@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
@@ -20,6 +20,17 @@ function lienIntegre(url: string): { type: "iframe" | "video"; src: string } | n
 export default function LoginPage() {
   const [demoOuverte, setDemoOuverte] = useState(false);
   const demo = DEMO ? lienIntegre(DEMO) : null;
+  const [anim, setAnim] = useState(false);
+  const [vu, setVu] = useState(false);
+  const zone = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    try { setAnim(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { setAnim(true); }
+    const el = zone.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setVu(true); return; }
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVu(true); }, { threshold: 0.25 });
+    o.observe(el); return () => o.disconnect();
+  }, []);
+  const descendre = () => document.getElementById("connexion")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -75,12 +86,32 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#101e32] p-5 text-slate-900">
+    <main className="bg-[#101e32] text-slate-900">
+      <section className="relative isolate flex h-[100svh] min-h-[520px] flex-col items-center justify-center overflow-hidden px-5 text-center">
+        {anim ? (
+          <video src="/fond-login.mp4" poster="/fond-login.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/fond-login.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover" />
+        )}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(ellipse at center, rgba(16,30,50,.82) 0%, rgba(16,30,50,.35) 70%, rgba(16,30,50,.65) 100%)" }} />
+        <header className="absolute inset-x-0 top-0 flex items-center justify-between p-5">
+          <span className="text-xl font-bold text-white">⚡ Elec<span className="text-yellow-400">Plan</span></span>
+          <button type="button" onClick={descendre} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Connexion</button>
+        </header>
+        <h1 className="text-5xl font-bold text-white md:text-7xl">⚡ Elec<span className="text-yellow-400">Plan</span></h1>
+        <p className="mt-5 max-w-xl text-lg text-slate-200 md:text-xl">Moins de clics. Plus de temps.<br />Schéma unifilaire, plan, devis et factures en quelques minutes.</p>
+        <button type="button" onClick={descendre} className="mt-9 rounded-xl bg-yellow-400 px-8 py-3 text-base font-semibold text-slate-900 hover:bg-yellow-300">Se connecter</button>
+        <button type="button" onClick={descendre} aria-label="Descendre vers la connexion" className="absolute bottom-6 animate-bounce text-3xl text-white/70">↓</button>
+      </section>
+
+      <section id="connexion" ref={zone} className="flex min-h-[100svh] flex-col items-center justify-center p-5">
+      <div className={"flex w-full flex-col items-center transition-all duration-700 " + (vu ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0")}>
 
       <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-white">
+        <p className="text-4xl font-bold text-white">
           ⚡ Elec<span className="text-yellow-400">Plan</span>
-        </h1>
+        </p>
 
         <p className="mt-3 text-sm text-slate-300">
           Votre assistant électrique professionnel
@@ -205,6 +236,8 @@ export default function LoginPage() {
         ElecPlan — Conçu pour les électriciens belges
       </p>
 
+      </div>
+      </section>
     </main>
   );
 }
