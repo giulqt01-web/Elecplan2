@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 
@@ -20,6 +20,8 @@ function lienIntegre(url: string): { type: "iframe" | "video"; src: string } | n
 export default function LoginPage() {
   const [demoOuverte, setDemoOuverte] = useState(false);
   const demo = DEMO ? lienIntegre(DEMO) : null;
+  const [fond, setFond] = useState(false);
+  useEffect(() => { try { setFond(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { setFond(true); } }, []);
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -75,7 +77,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#101e32] p-5 text-slate-900">
+    <main className="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#101e32] p-5 text-slate-900">
+      {fond && demo?.type === "video" && (
+        <>
+          <video src={demo.src} autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-30" style={{ filter: "brightness(0.55) saturate(0.8) blur(1px)" }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#101e32]/70 via-[#101e32]/40 to-[#101e32]/80" />
+        </>
+      )}
 
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold text-white">
