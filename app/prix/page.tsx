@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import Kits from './Kits';
 
 // Mes prix : catalogue personnel (prise 45 €, disjoncteur 30 €…) réutilisable dans les devis. Aucun prix pré-rempli.
 type Prix = { id: string; designation: string; categorie: string; unite: string; prix_achat: number | null; prix_unitaire: number; tva: number };
@@ -95,6 +96,7 @@ export default function MesPrix() {
               <div className="flex shrink-0 gap-3 text-sm"><button className="text-blue-700 underline" onClick={() => modifier(p)}>Modifier</button><button className="text-red-600" aria-label={`Supprimer ${p.designation}`} onClick={() => void supprimer(p)}>×</button></div>
             </li>))}</ul>
         </section>))}
+      <Kits prestations={liste} />
     </main>
   );
 }
